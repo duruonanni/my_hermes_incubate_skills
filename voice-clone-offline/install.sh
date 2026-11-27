@@ -37,6 +37,15 @@ fi
 ASSET="cosyvoice-81ce60c-linux-x86_64-ffmpeg.tgz"
 GGML="llama-b12469-bin-ubuntu-x64.tar.gz"
 
+# 先验前置命令：缺一个就别下 2 GB 才发现
+miss=""
+for c in python3 curl tar ffmpeg ffprobe; do command -v "$c" >/dev/null 2>&1 || miss="$miss $c"; done
+if [ -n "$miss" ]; then
+  echo "缺前置命令：$miss"
+  echo "Debian/Ubuntu：sudo apt install -y ffmpeg curl tar python3"
+  exit 1
+fi
+
 mkdir -p "$WORK/engine" "$WORK/prompts" "$WORK/recording" "$WORK/out"
 cd "$WORK/engine"
 
@@ -55,8 +64,11 @@ fetch() {  # fetch <url> <out> <最小字节>
     echo "   下载不完整（$got 字节，期望 ≥$min）：$url"
     return 1
   fi
+  if [[ "$out" == *.gguf ]]; then
+    head -c 4 "$out.part" | grep -q GGUF || { rm -f "$out.part"; echo "   不是合法 GGUF（头部校验失败）：$out"; return 1; }
+  fi
   mv "$out.part" "$out"
-  echo "   OK $(basename "$out") $((got/1024/1024)) MB"
+  echo "   OK $(basename "$out") $((got/1024/1024)) MB  sha256=$(sha256sum "$out" | cut -c1-16)…"
 }
 
 echo "== 1/4 引擎：cosyvoice.cpp $REL"

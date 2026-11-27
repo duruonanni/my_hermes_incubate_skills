@@ -468,7 +468,7 @@
           },
           "body": {
             "en": "One take, one transcript, word for word. In my measurements, text that diverges from the audio degrades the voice immediately.",
-            "zh": "一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色立刻退化。"
+            "zh": "一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色明显退化。"
           }
         }
       ]
@@ -494,7 +494,7 @@
         {
           "type": "code",
           "lang": "bash",
-          "text": "# 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)\nbash install.sh\n\n# 2. Environment check — rerun any time, exits 1 if something is missing\npython3 scripts/doctor.py --fix\n\n# 3. Split the long take, then build the voice from ONE picked slice\npython3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --asr\npython3 scripts/make_prompt.py \\\n  --audio ~/voice-clone/work/refs/my-voice-zh.wav \\\n  --text-file ~/voice-clone/work/refs/my-voice-zh.txt \\\n  --out ~/voice-clone/prompts/my-voice-zh.gguf --name my-voice\n\n# 4. Smoke test: one sentence\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n\n# 5. Full episode: script -> track + SRT + timeline\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \\\n  --script script.md --out ep01\n#   outputs land in ~/voice-clone/out/rounds/ep01/\n\n# 6. Measure before you trust it\npython3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav"
+          "text": "# 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)\nbash install.sh\n\n# 2. Environment check — rerun any time, exits 1 if something is missing\npython3 scripts/doctor.py --fix\n\n# 3. Split the long take, then build the voice from ONE picked slice\npython3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --asr\npython3 scripts/make_prompt.py \\\n  --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt \\\n  --out ~/voice-clone/prompts/my-voice.gguf --name my-voice\n\n# 4. Smoke test: one sentence\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n\n# 5. Full episode: script -> track + SRT + timeline\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \\\n  --script script.md --out ep01\n#   outputs land in ~/voice-clone/out/rounds/ep01/\n\n# 6. Measure before you trust it\npython3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav"
         },
         {
           "type": "p",
@@ -525,7 +525,7 @@
         },
         {
           "type": "code",
-          "text": "python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice-zh.gguf\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n# 成品：~/voice-clone/out/rounds/smoke/full_track.wav"
+          "text": "python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice.gguf\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n# 成品：~/voice-clone/out/rounds/smoke/full_track.wav"
         },
         {
           "type": "table",

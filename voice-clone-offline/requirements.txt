@@ -1,0 +1,5 @@
+# 只有切句/打分/拼轨这几个脚本需要；引擎本身是纯 C++，不吃 Python 包
+numpy>=1.24
+soundfile>=0.12
+# 可选：--asr 逐句核对（首次运行还会从 Hugging Face 下 whisper base，约 150 MB）
+# faster-whisper>=1.0
