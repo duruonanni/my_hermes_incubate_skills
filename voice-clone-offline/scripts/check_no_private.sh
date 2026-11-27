@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# 发布前跑一遍：任何一条命中就不许 push。
+set -uo pipefail
+DIR="${1:-.}"
+fail=0
+check() {  # $1 描述, $2 命令
+  if eval "$2" >/dev/null 2>&1; then echo "FAIL  $1"; fail=1; else echo "ok    $1"; fi
+}
+check "无真实密钥 (sk-/ws-/AKIA/ghp_)"      "grep -rInE '(sk-[A-Za-z0-9]{16,}|ws-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,})' \"$DIR\" --exclude=check_no_private.sh"
+check "无绝对家目录路径"                     "grep -rIn '/home/[a-z]\+\|/Users/[A-Za-z]\+' \"$DIR\" --exclude=check_no_private.sh"
+check "无内网 IP"                            "grep -rInE '\\b(10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)' \"$DIR\""
+check "无 SSH 凭据"                          "grep -rInE 'root@|ssh -p [0-9]{2,}' \"$DIR\" --exclude=check_no_private.sh"
+check "无个人音色名残留 (杜若/雷环瑜/Raya)"    "grep -rInE '(杜若|雷环瑜|Raya)' \"$DIR\" --exclude=check_no_private.sh"
+check "Duruo 只出现在作者/版权行"             "grep -rIn 'Duruo' \"$DIR\" | grep -vE '(LICENSE|SKILL\\.md:[0-9]+:author)'"
+check "无真实录音文件"                       "find \"$DIR\" -type f \\( -name '*.wav' -o -name '*.m4a' \\) -size +2M | grep -v assets/"
+[ "$fail" = 0 ] && echo "PASS  可以发布" || echo "有 FAIL，先清理"
+exit "$fail"

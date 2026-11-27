@@ -1,0 +1,895 @@
+{
+  "skill": "voice-clone-offline",
+  "doc_title": "Voice Clone Offline · 纯离线音色克隆 Skill",
+  "css": "../_page/page.css",
+  "default_lang": "zh",
+  "eyebrow": {
+    "en": "Voice Clone Offline · Hermes Skill",
+    "zh": "Voice Clone Offline · Hermes Skill"
+  },
+  "title": {
+    "en": "Clone a voice on a CPU, without the cloud",
+    "zh": "在一台没显卡的电脑上，克隆自己的声音"
+  },
+  "lead": {
+    "en": "A Skill that turns one 4-minute recording into a reusable offline voice: zero-shot, CPU only, no upload. This page is the human-readable half — what it is built on, what you need before you start, how to use it, and what it actually sounds like.",
+    "zh": "把一段 4 分钟录音变成一个可复用的离线音色：零样本、只吃 CPU、不上传。这一页是 Skill 的人读版——它踩在什么技术上、开工前要准备什么、怎么用、实际听起来什么样。"
+  },
+  "meta_title": {
+    "en": "Skill Profile",
+    "zh": "Skill 定位"
+  },
+  "meta": [
+    [
+      "Runtime",
+      "运行时",
+      "cosyvoice.cpp (MIT)",
+      "cosyvoice.cpp (MIT)"
+    ],
+    [
+      "Model",
+      "模型",
+      "Fun-CosyVoice3-0.5B-2512 · Q8_0 · Apache-2.0",
+      "Fun-CosyVoice3-0.5B-2512 · Q8_0 · Apache-2.0"
+    ],
+    [
+      "Hardware",
+      "硬件",
+      "i5-8259U · 4C/8T · 15 GB · no GPU",
+      "i5-8259U · 四核八线程 · 15 GB · 无显卡"
+    ],
+    [
+      "Input",
+      "输入",
+      "3.5–4 min take + exact text",
+      "3.5–4 分钟录音 + 逐字文本"
+    ],
+    [
+      "Output",
+      "输出",
+      "48 kHz WAV + SRT + timeline",
+      "48 kHz WAV + 字幕 + 时间轴"
+    ],
+    [
+      "Cost",
+      "成本",
+      "0 per run",
+      "0 元／次"
+    ],
+    [
+      "Version",
+      "版本",
+      "{{VERSION}} · verified 2026-11-27",
+      "{{VERSION}} · 验证于 2026-11-27"
+    ]
+  ],
+  "nav_title": {
+    "en": "Contents",
+    "zh": "目录"
+  },
+  "footer": {
+    "en": "v{{VERSION}} · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)",
+    "zh": "v{{VERSION}} · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"
+  },
+  "sections": [
+    {
+      "id": "what",
+      "nav": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
+      "title": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "Give it a script and it reads it in your own voice, on your own machine. One recording is enough — no training, no fine-tuning, no account.",
+            "zh": "给它一份稿子，它用你自己的声音念出来，全程在你自己机器上。一段录音就够——不用训练、不用微调、不用注册任何账号。"
+          }
+        },
+        {
+          "type": "kpi",
+          "items": [
+            [
+              "127 KB",
+              "the whole voice file",
+              "音色文件大小"
+            ],
+            [
+              "3 s",
+              "to build it from a recording",
+              "建这个文件要的时间"
+            ],
+            [
+              "4.5×",
+              "real-time factor on CPU",
+              "CPU 上的实时倍数"
+            ],
+            [
+              "0 ¥",
+              "per synthesis",
+              "每次合成成本"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
+            "en": "The voice is not the model",
+            "zh": "音色不是模型"
+          },
+          "body": {
+            "en": "Your voice is a 127 KB prompt file produced from 8–10 seconds of audio. The 943 MB model is shared by every voice and never retrained.",
+            "zh": "你的音色是一个 127 KB 的 prompt 文件，由 8–10 秒录音生成。943 MB 的模型被所有音色共用，从头到尾不重训。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stack",
+      "nav": {
+        "en": "2. Tech stack",
+        "zh": "2. 用了什么技术"
+      },
+      "title": {
+        "en": "2. Tech stack",
+        "zh": "2. 用了什么技术"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "Four pieces, all public. Nothing is rented or hosted by us.",
+            "zh": "四件东西，全部公开。没有一件是租的或托管在别人服务器上的。"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Piece",
+              "zh": "组件"
+            },
+            {
+              "en": "What it does",
+              "zh": "作用"
+            },
+            {
+              "en": "Size / license",
+              "zh": "体积／许可"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "text": {
+                  "en": "cosyvoice.cpp",
+                  "zh": "cosyvoice.cpp"
+                }
+              },
+              {
+                "en": "C++/GGML port of CosyVoice3. Runs the whole pipeline on CPU.",
+                "zh": "CosyVoice3 的 C++/GGML 移植，整套推理都跑在 CPU 上。"
+              },
+              {
+                "en": "MIT · 14 MB binary",
+                "zh": "MIT · 14 MB 二进制"
+              }
+            ],
+            [
+              {
+                "text": {
+                  "en": "Fun-CosyVoice3-0.5B-2512 GGUF",
+                  "zh": "Fun-CosyVoice3-0.5B-2512 GGUF"
+                }
+              },
+              {
+                "en": "The model: text → speech tokens → diffusion decoder → audio.",
+                "zh": "模型本体：文本 → 语音 token → 扩散解码器 → 音频。"
+              },
+              {
+                "en": "Q8_0 · 943 MB · Apache-2.0",
+                "zh": "Q8_0 · 943 MB · Apache-2.0"
+              }
+            ],
+            [
+              {
+                "text": {
+                  "en": "campplus + speech_tokenizer_v3",
+                  "zh": "campplus + speech_tokenizer_v3"
+                }
+              },
+              {
+                "en": "Frontend ONNX: speaker embedding and audio tokenizer, used when building a voice prompt.",
+                "zh": "前端 ONNX：说话人向量与音频 tokenizer，建音色 prompt 时用。"
+              },
+              {
+                "en": "28 MB + 969 MB",
+                "zh": "28 MB + 969 MB"
+              }
+            ],
+            [
+              {
+                "text": {
+                  "en": "llama.cpp b12469",
+                  "zh": "llama.cpp b12469"
+                }
+              },
+              {
+                "en": "Supplies libggml; the runtime links against it.",
+                "zh": "提供 libggml，运行时链接它。"
+              },
+              {
+                "en": "MIT",
+                "zh": "MIT"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Model source",
+            "zh": "模型来源"
+          },
+          "body": {
+            "en": "The GGUF pack is an unofficial community release of the official FunAudioLLM weights, mirrored on Hugging Face and ModelScope. The model card itself recommends Q8_0 as default.",
+            "zh": "这套 GGUF 是社区对官方 FunAudioLLM 权重的非官方发布，Hugging Face 与 ModelScope 都有镜像。模型卡自己推荐 Q8_0 当默认档。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Network: two different stores",
+            "zh": "网络：两个不同的下载源"
+          },
+          "body": {
+            "en": "The engine and libggml only come from GitHub releases; the model and the two ONNX frontends come from ModelScope by default (MIRROR=hf switches to Hugging Face). If GitHub stalls, set a proxy first — or drop the two .tgz files into engine/ manually and rerun; the installer skips what is already complete.",
+            "zh": "引擎与 libggml 只能从 GitHub releases 取；模型和两个前端 ONNX 默认走 ModelScope（MIRROR=hf 可切 Hugging Face）。GitHub 卡住就先配代理，或把两个 .tgz 手动放进 engine/ 再重跑——安装器会跳过已完整的文件。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "nav": {
+        "en": "3. Before you start",
+        "zh": "3. 开工前准备"
+      },
+      "title": {
+        "en": "3. Before you start",
+        "zh": "3. 开工前准备"
+      },
+      "blocks": [
+        {
+          "type": "sub",
+          "text": {
+            "en": "3.1 Hardware",
+            "zh": "3.1 硬件"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "My machine",
+              "zh": "我的硬件"
+            },
+            {
+              "en": "Recommendation",
+              "zh": "硬件建议"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "i5-8259U · 4 cores / 8 threads · 15 GB · no GPU · Ubuntu",
+                "zh": "i5-8259U · 4 核 8 线程 · 15 GB · 无显卡 · Ubuntu"
+              },
+              {
+                "en": "4 physical cores or more; 8 GB RAM; 5 GB free disk; AVX2 required",
+                "zh": "物理核 ≥4；内存 ≥8 GB；可用磁盘 ≥5 GB；必须支持 AVX2"
+              }
+            ],
+            [
+              {
+                "en": "Model 943 MB + frontend 1 GB; peak RAM ~1.5 GB while synthesising",
+                "zh": "模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB"
+              },
+              {
+                "en": "A GPU changes nothing: the prebuilt binary has no GPU path",
+                "zh": "有显卡也用不上：预编译二进制没有 GPU 通道"
+              }
+            ],
+            [
+              {
+                "en": "RTF 4.5 on one sentence; a 4-minute narration takes 20–35 min",
+                "zh": "单句 RTF 4.5；4 分钟旁白要跑 20–35 分钟"
+              },
+              {
+                "en": "Faster CPU only shortens the wait proportionally; it does not change quality",
+                "zh": "更快的 CPU 只是等得短一点，不改变音质"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "3.2 Software",
+            "zh": "3.2 软件"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Item",
+              "zh": "项目"
+            },
+            {
+              "en": "What you need",
+              "zh": "要什么"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "OS",
+                "zh": "系统"
+              },
+              {
+                "en": "Linux x86_64 only (verified). macOS and Windows(WSL2) are not verified — install.sh refuses instead of installing half.",
+                "zh": "只验证过 Linux x86_64；macOS 与 Windows(WSL2) 未验证，install.sh 会直接拒绝，不会装一半。"
+              }
+            ],
+            [
+              {
+                "en": "Tools",
+                "zh": "前置工具"
+              },
+              {
+                "en": "ffmpeg + ffprobe (muxing, loudness), python3 ≥3.9, curl, tar",
+                "zh": "ffmpeg + ffprobe（拼接与响度）、python3 ≥3.9、curl、tar"
+              }
+            ],
+            [
+              {
+                "en": "One command",
+                "zh": "一条命令"
+              },
+              {
+                "en": "bash install.sh — engine, libggml, model, frontend ONNX",
+                "zh": "bash install.sh —— 引擎、libggml、模型、前端 ONNX"
+              }
+            ],
+            [
+              {
+                "en": "First thing after install",
+                "zh": "装完第一件事"
+              },
+              {
+                "en": "python3 scripts/doctor.py --fix — checks CPU/AVX2/RAM/disk/python/ffmpeg/engine/model, installs missing pip deps, creates folders; exits 1 if something is missing",
+                "zh": "python3 scripts/doctor.py --fix —— 检查 CPU/AVX2/内存/磁盘/python/ffmpeg/引擎/模型，缺 pip 依赖自动装、目录自动建；有硬缺口退出码 1"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "text": "$ python3 scripts/doctor.py --fix\nok   系统     Linux x86_64，4 核 / 8 线程 → 建议线程 8\nok   AVX2     有\nok   内存     15.0 GB\nok   依赖     numpy / soundfile 都在\nok   引擎     .../engine/cosyvoice-cli\nok   模型     CosyVoice3-2512_Q8_0.gguf 900MB\nwarn 录音     0 个文件（还没录）\n结论：环境就绪"
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "3.3 Material: the recording",
+            "zh": "3.3 素材：录音"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "This is the only part a human must do",
+            "zh": "这是唯一必须人做的部分"
+          },
+          "body": {
+            "en": "Everything else is a command. Four questions decide whether the result sounds like you, so they are answered one by one below.",
+            "zh": "其余都是命令。结果像不像你，几乎全由这四个问题决定，下面逐条说清。"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Question",
+              "zh": "问题"
+            },
+            {
+              "en": "Answer",
+              "zh": "答案"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Where to record",
+                "zh": "在哪录"
+              },
+              {
+                "en": "A quiet room with soft surfaces — a wardrobe in front of you absorbs reflection. AC and fans off, phone on silent (vibration counts). Empty rooms with hard walls make the voice boomy.",
+                "zh": "安静房间、面前有衣柜吸音最好；关空调风扇，手机调静音（振动也算噪声）。空荡的硬墙房间会让声音发浑。"
+              }
+            ],
+            [
+              {
+                "en": "What to record with",
+                "zh": "用什么录"
+              },
+              {
+                "en": "The phone's built-in recorder. WAV if offered, otherwise the highest-quality m4a. Turn OFF any 'AI denoise / voice enhance / beautify' — it removes sibilance and the clone learns the processed voice. Stand up, mouth 15–20 cm away, slightly off-axis. Send the file, never a voice-message bubble (it is transcoded).",
+                "zh": "手机自带录音机。有 WAV 选 WAV，否则最高质量 m4a。关掉任何「AI 降噪／人声增强／美声」——它削掉齿音，克隆学到的就是处理过的假音色。站着录，嘴距 15–20 cm、略偏轴。用文件发，别用语音气泡（会被转码）。"
+              }
+            ],
+            [
+              {
+                "en": "What to read",
+                "zh": "读什么字"
+              },
+              {
+                "en": "Text you would actually say out loud — your own travel notes, your own work story. Include questions, dashes and two or three stressed words. Main body in Chinese, one clean English paragraph at the end if you need English output.",
+                "zh": "读你平时真会说出口的话——自己的游记、自己的工作故事。句子里要有问句、破折号、两三个重音词。主体用中文，末尾加一段干净的英文（要英文输出才需要）。"
+              }
+            ],
+            [
+              {
+                "en": "Why 4 minutes",
+                "zh": "为什么读这么长"
+              },
+              {
+                "en": "I build the voice from 8–10 seconds, but you do not know in advance which 10 seconds are clean. 224 seconds splits into 28 sentences, and I pick the best one. The shorter attempt (100 s, split per sentence, 3 takes each) only reached similarity 0.84–0.88 — 'like me but off'. One continuous take also keeps the prosody consistent, and doubles as fine-tuning material later, so you record once.",
+                "zh": "音色只用其中 8–10 秒，但你事先不知道哪 10 秒是干净的。224 秒能切出 28 句，我再挑一句。更短的那次（100 秒、分句录、每句三遍）相似度只到 0.84–0.88，本人评价「像但不对」。一口气念下来语气连贯，这段同时是以后微调语料，只录一次就够。"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "One sentence to remember",
+            "zh": "记住一句"
+          },
+          "body": {
+            "en": "One take, one transcript, word for word. In my measurements, text that diverges from the audio degrades the voice immediately.",
+            "zh": "一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色立刻退化。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "usage",
+      "nav": {
+        "en": "4. How to use it",
+        "zh": "4. 怎么用"
+      },
+      "title": {
+        "en": "4. How to use it",
+        "zh": "4. 怎么用"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "Six steps from an empty machine to a finished voice track. Step 0 is the environment check; paths below assume VOICE_CLONE_HOME=~/voice-clone.",
+            "zh": "从空机器到成品音轨六步。第 0 步是环境体检；下面路径以 VOICE_CLONE_HOME=~/voice-clone 为准。"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)\nbash install.sh\n\n# 2. Environment check — rerun any time, exits 1 if something is missing\npython3 scripts/doctor.py --fix\n\n# 3. Split the long take, then build the voice from ONE picked slice\npython3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --asr\npython3 scripts/make_prompt.py \\\n  --audio ~/voice-clone/work/refs/my-voice-zh.wav \\\n  --text-file ~/voice-clone/work/refs/my-voice-zh.txt \\\n  --out ~/voice-clone/prompts/my-voice-zh.gguf --name my-voice\n\n# 4. Smoke test: one sentence\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n\n# 5. Full episode: script -> track + SRT + timeline\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \\\n  --script script.md --out ep01\n#   outputs land in ~/voice-clone/out/rounds/ep01/\n\n# 6. Measure before you trust it\npython3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav"
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "The script file marks narration lines with a prefix; the tool splits them by punctuation, applies the pronunciation table, synthesises line by line, trims, levels to −16 LUFS and writes 48 kHz / 24-bit output.",
+            "zh": "稿子里用前缀标记旁白行；工具按标点分句、过注音表、逐句合成、裁静音、归到 −16 LUFS，最后写 48 kHz / 24-bit 成品。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "nav": {
+        "en": "5. Reading the result",
+        "zh": "5. 效果怎么判断"
+      },
+      "title": {
+        "en": "5. Reading the result",
+        "zh": "5. 效果怎么判断"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "There is no sample clip in this pack: the voice belongs to the author and is not published. The 30-second way to judge it is to build your own from a 10-second slice — the numbers below are what to compare against.",
+            "zh": "这个包里没有试听：音色是作者本人的，不公开。想判断效果，用十秒切片自己跑一遍（30 秒出结果），下面这张表拿来做对照。"
+          }
+        },
+        {
+          "type": "code",
+          "text": "python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice-zh.gguf\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n# 成品：~/voice-clone/out/rounds/smoke/full_track.wav"
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Metric",
+              "zh": "指标"
+            },
+            {
+              "en": "Measured",
+              "zh": "实测"
+            },
+            {
+              "en": "How to read it",
+              "zh": "怎么读"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Similarity (vs another real recording)",
+                "zh": "相似度（与另一段真声比）"
+              },
+              {
+                "en": "0.866",
+                "zh": "0.866"
+              },
+              {
+                "en": "≥0.90 is convincing; 0.85 is 'like but off'",
+                "zh": "≥0.90 才算像本人；0.85 上下就是「像但不对」"
+              }
+            ],
+            [
+              {
+                "en": "Spectral centroid",
+                "zh": "谱质心"
+              },
+              {
+                "en": "425 Hz",
+                "zh": "425 Hz"
+              },
+              {
+                "en": "Clone ≈ reference −10–20 Hz; ≥500 Hz reads bright",
+                "zh": "克隆 ≈ 参考音 −10–20 Hz；≥500 Hz 才算亮"
+              }
+            ],
+            [
+              {
+                "en": "RTF, single sentence",
+                "zh": "单句 RTF"
+              },
+              {
+                "en": "4.5×",
+                "zh": "4.5×"
+              },
+              {
+                "en": "A 1-minute line takes ~4.5 minutes",
+                "zh": "1 分钟音频约 4.5 分钟"
+              }
+            ],
+            [
+              {
+                "en": "4-minute narration",
+                "zh": "4 分钟旁白"
+              },
+              {
+                "en": "20–35 min",
+                "zh": "20–35 分钟"
+              },
+              {
+                "en": "Run it in the background and plan around it",
+                "zh": "后台跑，按这个时长排期"
+              }
+            ],
+            [
+              {
+                "en": "Whole-track loudness (single-sentence run, 2026-11-27)",
+                "zh": "整轨响度（单句实跑，2026-11-27）"
+              },
+              {
+                "en": "−15.9 LUFS / peak −1.5 dBFS",
+                "zh": "−15.9 LUFS / 峰值 −1.5 dBFS"
+              },
+              {
+                "en": "Two-pass loudnorm prints this after every run",
+                "zh": "两遍 loudnorm，每次跑完自动打印"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "What I cannot verify for you",
+            "zh": "我替你验不了的部分"
+          },
+          "body": {
+            "en": "Whether it sounds like the person is a human judgement. Numbers can prove the pipeline ran and the audio is clean; they cannot prove it is pleasant, or that a listener who knows them would be fooled.",
+            "zh": "像不像本人只能人耳判断。数字能证明链路跑通、音频干净，证明不了好听，也证明不了熟人听得出是同一个人。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pitfalls",
+      "nav": {
+        "en": "6. Where it breaks",
+        "zh": "6. 会崩的地方"
+      },
+      "title": {
+        "en": "6. Where it breaks",
+        "zh": "6. 会崩的地方"
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Symptom",
+              "zh": "症状"
+            },
+            {
+              "en": "Cause",
+              "zh": "真因"
+            },
+            {
+              "en": "Fix",
+              "zh": "修法"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Muffled, boxy voice",
+                "zh": "声音发闷、像捂着嘴"
+              },
+              {
+                "en": "Phone held too close: near-field effect eats half the 500–2k band (centroid 536 → 370 Hz)",
+                "zh": "手机贴太近：近场效应压掉一半 500–2k（质心 536 → 370 Hz）"
+              },
+              {
+                "en": "Re-record 5 cm further back; do not fix with EQ",
+                "zh": "退后 5 cm 重录，别用 EQ 救"
+              }
+            ],
+            [
+              {
+                "en": "Mixed-language sentence smears",
+                "zh": "中英混排句糊掉"
+              },
+              {
+                "en": "Language switch inside one sentence; the word after the English term is swallowed",
+                "zh": "同一句里切语种，英文词后面那个词被吞"
+              },
+              {
+                "en": "switch reference per sentence: add --prompt-en for lines with Latin letters",
+                "zh": "按句换参考音：含拉丁字母的句子加 --prompt-en"
+              }
+            ],
+            [
+              {
+                "en": "Voice drifts between batches",
+                "zh": "不同批次音色漂移"
+              },
+              {
+                "en": "Reference recorded in pieces, or text not word-for-word",
+                "zh": "参考音分段录，或文本没逐字对齐"
+              },
+              {
+                "en": "One take, one transcript, one prompt; then freeze it",
+                "zh": "一次录完、一份逐字文本、一个 prompt，然后冻结"
+              }
+            ],
+            [
+              {
+                "en": "Tiny pauses inside a sentence",
+                "zh": "句内冒出短停顿"
+              },
+              {
+                "en": "A long sentence is split again by the model, then concatenated",
+                "zh": "长句被模型再切段后直接拼接"
+              },
+              {
+                "en": "Keep segments under ~40 chars, or cut the seam",
+                "zh": "单段压到 55 字以内，或把接缝切掉"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vs-cloud",
+      "nav": {
+        "en": "7. Local vs cloud",
+        "zh": "7. 和云端复刻比"
+      },
+      "title": {
+        "en": "7. Local vs cloud",
+        "zh": "7. 和云端复刻比"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "Local is not the better-sounding option. It is the one where the recording never leaves the machine and reruns are free. Here is the honest comparison, measured on the same reference audio:",
+            "zh": "本地不是效果更好的那一档，它是“录音不出机器、重跑不花钱”的那一档。同一段参考音上的实测对比："
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "",
+              "zh": ""
+            },
+            {
+              "en": "Local (this Skill)",
+              "zh": "本地（本 Skill）"
+            },
+            {
+              "en": "Cloud cloning",
+              "zh": "云端复刻"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Similarity",
+                "zh": "相似度"
+              },
+              {
+                "en": "0.866 (my recordings)",
+                "zh": "0.866（我这批录音）"
+              },
+              {
+                "en": "0.914–0.926",
+                "zh": "0.914–0.926"
+              }
+            ],
+            [
+              {
+                "en": "Where the voice goes",
+                "zh": "声音去哪"
+              },
+              {
+                "en": "Stays on your machine",
+                "zh": "不出你的机器"
+              },
+              {
+                "en": "Uploaded to the vendor",
+                "zh": "上传到厂商服务器"
+              }
+            ],
+            [
+              {
+                "en": "What you own",
+                "zh": "你拿到什么"
+              },
+              {
+                "en": "127 KB prompt file, yours",
+                "zh": "127 KB 的音色文件，归你"
+              },
+              {
+                "en": "Audio only, weights not downloadable",
+                "zh": "只有音频，权重不可下载"
+              }
+            ],
+            [
+              {
+                "en": "Price",
+                "zh": "价格"
+              },
+              {
+                "en": "0 per run",
+                "zh": "0 元／次"
+              },
+              {
+                "en": "≈0.045 CNY per minute",
+                "zh": "约 0.045 元／分钟"
+              }
+            ],
+            [
+              {
+                "en": "Speed",
+                "zh": "速度"
+              },
+              {
+                "en": "RTF 4.5 (4-min narration: 20–35 min)",
+                "zh": "RTF 4.5（4 分钟旁白 20–35 分钟）"
+              },
+              {
+                "en": "Seconds",
+                "zh": "秒级"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
+            "en": "How I choose",
+            "zh": "我怎么选"
+          },
+          "body": {
+            "en": "If I need it now, or the script changes five times an hour, cloud wins. If the voice must not leave the machine and I can wait, local wins. This Skill exists for the second case; it is not a claim that local sounds better.",
+            "zh": "要马上出、稿子一小时改五遍，云端赢；声音不能出机器、等得起，本地赢。这个 Skill 是为第二种情况写的，不是“本地更好听”的主张。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "nav": {
+        "en": "8. Reuse boundaries",
+        "zh": "8. 复用边界"
+      },
+      "title": {
+        "en": "8. Reuse boundaries",
+        "zh": "8. 复用边界"
+      },
+      "blocks": [
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "Works well for",
+            "zh": "适合"
+          },
+          "body": {
+            "en": "Narration for your own videos in your own voice; long-form audio where 4× slower than real time is acceptable; any case where the recording must not leave the machine.",
+            "zh": "给自己的视频配旁白、用你本人的声音；能接受 4 倍实时耗时的长音频；录音不允许离开本机的场景。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Do not use it for",
+            "zh": "不要用于"
+          },
+          "body": {
+            "en": "Someone else's voice without written permission; publishing without an AI-generated label; real-time or interactive speech (RTF 4.5).",
+            "zh": "没有书面许可的他人声音；不标 AI 生成的公开发布；实时或交互式语音（RTF 4.5）。"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds.",
+            "zh": "这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "No audio ships with this pack: no recording, no voice prompt, no sample. The author's own voice is deliberately not published.",
+            "zh": "包里不带任何音频：没有录音、没有音色 prompt、没有试听。作者本人的声音刻意不公开。"
+          }
+        }
+      ]
+    }
+  ],
+  "version_from": "SKILL.md"
+}

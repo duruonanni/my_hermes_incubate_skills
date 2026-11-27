@@ -1,0 +1,14 @@
+# 复审原始输出（含本机路径，不进仓库）
+reviews/
+REVIEW-BRIEF*.md
+
+# 下载残留与缓存
+*.part
+*.tgz
+__pycache__/
+*.pyc
+.venv/
+
+# 本地产物
+out/
+work/

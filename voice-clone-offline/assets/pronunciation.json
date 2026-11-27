@@ -1,0 +1,29 @@
+{
+ "version": 1,
+ "policy": "全局注音。① 逐字母念的缩写（NUC/API/AI/CPU/GPU）写成「单字母+空格」；② 按词连读的（NAS/APP）放 no_split 不拆；③ 英文专名保持原文；④ 中文单字被读错时加注音，不改稿子。英文键匹配不分大小写。",
+ "map": {
+  "NUC": "N U C",
+  "API": "A P I",
+  "AI": "A I",
+  "CPU": "C P U",
+  "GPU": "G P U",
+  "SSD": "S S D",
+  "USB": "U S B",
+  "IDE": "I D E",
+  "擅长": "善长",
+  "绊": "半",
+  "Workbuddy": "Work Buddy",
+  "Cron": "Kron",
+  "Watchdog": "Watch Dog"
+ },
+ "no_split": [
+  "NAS",
+  "APP"
+ ],
+ "expand": {
+  "Hermes": "Hermes Agent"
+ },
+ "notes": {
+  "rule": "句中不改，只有句末的 Hermes 补成 Hermes Agent；自己项目里的人名替换请在 map 里自行添加。"
+ }
+}
