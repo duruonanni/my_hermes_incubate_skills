@@ -16,7 +16,7 @@ import argparse, json, os, re, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # skill 目录
 WORK = os.path.expanduser(os.environ.get("VOICE_CLONE_HOME", "~/voice-clone"))   # 引擎/模型/成品放这里
 CPP = os.path.expanduser(os.environ.get("VOICE_CLONE_ENGINE", f"{WORK}/engine"))
-MODEL = os.path.expanduser(os.environ.get("VOICE_CLONE_MODEL", f"{CPP}/CosyVoice3-2512_Q8_0.gguf"))
+MODEL = os.path.expanduser(os.environ.get("VOICE_CLONE_MODEL", f"{CPP}/CosyVoice3-2512_{os.environ.get('QUANT', 'Q8_0')}.gguf"))
 PROMPT_DIR = os.path.expanduser(os.environ.get("VOICE_CLONE_PROMPTS", f"{WORK}/prompts"))
 DEFAULT_PROMPT = os.environ.get("VOICE_CLONE_PROMPT", f"{PROMPT_DIR}/my-voice.gguf")
 THREADS = os.environ.get("VOICE_CLONE_THREADS", "8")

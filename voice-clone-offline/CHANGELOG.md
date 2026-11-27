@@ -2,6 +2,17 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.2.3 — 2026-11-27
+
+Grok 第三轮复审后修的六处（它这轮三条关键判断都成立，上一版我判错了两条）：
+
+- **`--ref` 补进所有入口**：页面「怎么用」与 `install.sh` 结束提示都改成 `--ref 7 --ref-name zh`，不再让人照文档走到 `ref_zh.wav` 找不到。
+- **`--ref` + `--asr` 会自动写 `ref_<name>.asr-draft.txt` 初稿**（不直接叫 `.txt`，避免把错字初稿喂进建音色）；终端提示校对后另存成 `ref_zh.txt`。没有 ASR 时提示手写。
+- **`QUANT` 贯通**：`doctor.py` / `say_voice.py` 的模型名不再写死 `Q8_0`，改为 `CosyVoice3-2512_${QUANT:-Q8_0}.gguf`，与 `install.sh` 的 `QUANT` 变量一致。上一版 CHANGELOG 说“QUANT 是记错”，表述不准确，这里更正。
+- **官方安装命令写进 README**：`hermes skills install duruonanni/my_hermes_incubate_skills/voice-clone-offline --yes --force`，并说明为什么需要 `--force`、装完必须再跑一次 `install.sh`（否则没有引擎和模型）。这三点是上一版方式二的真实缺口。
+- **`measure_timbre.py` 里指向本包不存在文件的引用**删掉（`references/timbre-fix-chains.md` 属于内库，不在这个包里）。
+- **默认发音表瘦身**：只留通用缩写（NUC/API/AI/CPU/GPU/SSD/USB/IDE），我自己的词全部降级到 `_examples` 里当格式示例；pip 依赖改为按 `requirements.txt` 装（带版本，避免 unpinned 告警）。
+
 ## 1.2.2 — 2026-11-27
 
 Grok 二次复审后统一的命名与安装体验（逐条核对，两条它记错的没改）：

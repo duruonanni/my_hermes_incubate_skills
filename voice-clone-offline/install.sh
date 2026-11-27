@@ -42,7 +42,7 @@ miss=""
 for c in python3 curl tar ffmpeg ffprobe; do command -v "$c" >/dev/null 2>&1 || miss="$miss $c"; done
 if [ -n "$miss" ]; then
   echo "缺前置命令：$miss"
-  echo "Debian/Ubuntu：sudo apt install -y ffmpeg curl tar python3"
+  echo "Debian/Ubuntu（需管理员权限）：apt install -y ffmpeg curl tar python3"
   exit 1
 fi
 
@@ -114,7 +114,8 @@ fi
 echo
 echo "装好了。下一步（相对路径均以本 Skill 目录为基准）："
 echo "  1) 录一段 3.5–4 分钟（一次念完），wav + 逐字文本放 $WORK/recording/"
-echo "  2) python3 scripts/segment_reference.py $WORK/recording/take.wav $WORK/work --asr   # 切句挑片"
+echo "  2) python3 scripts/segment_reference.py $WORK/recording/take.wav $WORK/work --ref 7 --ref-name zh"
+echo "       （导出 ref_zh.wav；加 --asr 会写 ref_zh.asr-draft.txt 初稿，改完另存 ref_zh.txt 再用）"
 echo "  3) python3 scripts/make_prompt.py --audio $WORK/work/refs/<选中的段>.wav \\"
-echo "       --text-file <该段的逐字文本> --out $WORK/prompts/my-voice.gguf"
+echo "       --text-file $WORK/work/refs/ref_zh.txt --out $WORK/prompts/my-voice.gguf"
 echo "  4) python3 scripts/say_voice.py --prompt $WORK/prompts/my-voice.gguf --text \"先试一句。\" --out smoke"

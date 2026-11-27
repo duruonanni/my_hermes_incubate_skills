@@ -17,7 +17,7 @@ import sys
 
 WORK = os.path.expanduser(os.environ.get("VOICE_CLONE_HOME", "~/voice-clone"))
 ENGINE = os.path.expanduser(os.environ.get("VOICE_CLONE_ENGINE", f"{WORK}/engine"))
-MODEL = os.path.expanduser(os.environ.get("VOICE_CLONE_MODEL", f"{ENGINE}/CosyVoice3-2512_Q8_0.gguf"))
+MODEL = os.path.expanduser(os.environ.get("VOICE_CLONE_MODEL", f"{ENGINE}/CosyVoice3-2512_{os.environ.get('QUANT', 'Q8_0')}.gguf"))
 PROMPTS = os.path.expanduser(os.environ.get("VOICE_CLONE_PROMPTS", f"{WORK}/prompts"))
 
 OK, WARN, BAD = "ok  ", "warn", "FAIL"
@@ -118,12 +118,14 @@ def main():
     else:
         print(f"{BAD} 依赖     缺 {', '.join(missing)}")
         if a.fix:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", *missing],
+            req = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "requirements.txt")
+            pkgs = ["-r", req] if os.path.isfile(req) else missing
+            r = subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", *pkgs],
                                capture_output=True)
             if r.returncode != 0 and cmd_ok("uv"):
                 print(f"{WARN} pip 不可用，改用 uv")
                 r = subprocess.run(["uv", "pip", "install", "--python", sys.executable,
-                                    "--quiet", *missing], capture_output=True)
+                                    "--quiet", *pkgs], capture_output=True)
             still = [m for m in missing if not pip_has(m)]
             if still:
                 print(f"{BAD} 依赖     仍缺 {', '.join(still)}")

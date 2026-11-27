@@ -129,6 +129,7 @@ def main():
                      f"b2k_4k={st2.get('b2k_4k','?')}")
     json.dump({"used_ch": ch, "segments": merged}, open(f"{work}/segments.json", "w"), indent=1)
 
+    asr_txt = {}
     if want_asr:
         try:
             import tempfile
@@ -142,6 +143,7 @@ def main():
                 pcm, _ = sf.read(tmp16, dtype="float32")   # 喂数组，不喂路径：绕过 PyAV 版本坑
                 segs2, info = am.transcribe(pcm, language=None, beam_size=5)
                 txt = " ".join(s.text.strip() for s in segs2)
+                asr_txt[i] = txt
                 lines.append(f"ASR u{i:02d} ({info.language} {info.language_probability:.2f}) {txt}")
         except Exception as e:
             lines.append(f"ASR skipped: {e!r}")
@@ -156,6 +158,14 @@ def main():
         dst = f"{work}/refs/ref_{ref_name}.wav"
         make_ref(src, dst)
         print(f"\n参考音已导出：{dst}  ← 用它跑 scripts/make_prompt.py（文本要逐字对上这一段）")
+        if ref_pick in asr_txt:
+            draft = f"{work}/refs/ref_{ref_name}.asr-draft.txt"
+            open(draft, "w", encoding="utf-8").write(asr_txt[ref_pick] + "\n")
+            print(f"ASR 初稿已写出：{draft}")
+            print("  ASR 只是初稿（同音字/数字/英文词都会错）——对着音频逐字改，改完另存成")
+            print(f"  {work}/refs/ref_{ref_name}.txt 再喂 make_prompt.py，别直接用初稿。")
+        else:
+            print(f"没有 ASR 结果，请手写 {work}/refs/ref_{ref_name}.txt（一个字都不能差）")
     else:
         print("\n建参考音：python3 scripts/segment_reference.py REC.wav WORK --ref 7 --ref-name zh")
         print("          （把 7 换成 report.txt 里谱质心最高、停顿干净的那一段）")
