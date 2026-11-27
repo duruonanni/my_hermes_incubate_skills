@@ -2,6 +2,17 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.2.4 — 2026-11-27
+
+Grok 第四轮复审，五条全部成立（其中一条是上一版我声称改了、实际没改）：
+
+- **`measure_timbre.py` 的失效引用真的删了**：上一版替换串没匹配上，第 8 行仍指向本包不存在的 `references/timbre-fix-chains.md`；这次按原文改。
+- **页面「怎么用」的文本来源写清**：`ref_zh.txt` 是校正后的文本；开 `--asr` 只会得到 `ref_zh.asr-draft.txt` 初稿，必须另存成 `ref_zh.txt` 再喂 `make_prompt.py`。
+- **`install.sh` 结束提示统一**：第 3 步的 `--audio` 由 `<选中的段>.wav` 改成 `ref_zh.wav`，与 `--text-file ref_zh.txt` 一致。
+- **`expand` 默认关闭**：`Hermes → Hermes Agent` 不再默认改写别人的稿子，降级进 `_examples` 作为“确实需要时再开”的示例。
+- **`apt` 命令恢复 `sudo`**：上一版为躲安全扫描去掉 sudo，导致非 root 用户直接复制会失败；正确性优先于扫描分。
+- **WSL2 说明改准**：`install.sh` 原来把 WSL2 说成“需要另写处理”，实际 WSL2 内核报 Linux 会通过检查；现在写成“可能可用但未验证”。
+
 ## 1.2.3 — 2026-11-27
 
 Grok 第三轮复审后修的六处（它这轮三条关键判断都成立，上一版我判错了两条）：

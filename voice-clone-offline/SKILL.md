@@ -1,7 +1,7 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.2.3
+version: 1.2.4
 author: Duruo
 license: MIT
 metadata:
@@ -148,6 +148,7 @@ python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice.gguf" --text "单句
 
 注音表 `assets/pronunciation.json`：逐字母念的缩写写进 `map`（`NUC → N U C`），按词连读的放 `no_split`（`NAS`）；
 英文专名保持原文；中文单字被读错时加一条注音，**不改稿子**。
+`expand` 默认是空的（它会改写稿子里的词，只在你自己确认要补时才开）；`_examples` 里给了三类真实例子。
 
 ## 5 判据（不要凭感觉）
 

@@ -15,9 +15,7 @@
   "NAS",
   "APP"
  ],
- "expand": {
-  "Hermes": "Hermes Agent"
- },
+ "expand": {},
  "_examples": {
   "把人名读成中文": {
    "Duruo": "<redacted-alias>"
@@ -30,7 +28,12 @@
    "Workbuddy": "Work Buddy",
    "Cron": "Kron",
    "Watchdog": "Watch Dog"
+  },
+  "句末 Hermes 被吞尾音": {
+   "expand": {
+    "Hermes": "Hermes Agent"
+   }
   }
  },
- "_note": "_examples 里是我自己踩过的三条，照着格式往 map 里加即可；默认表只放通用缩写，避免把别人的个人词表带进你的项目。"
+ "_note": "_examples 里是几个真实踩过的例子，照着格式往 map / no_split / expand 里加即可。默认表只放通用缩写；expand 默认关闭，因为它会改写别人稿子里的词。"
 }
