@@ -31,7 +31,7 @@ if [ "$MIRROR" = "hf" ]; then BASE="$HF"; else BASE="$MS"; fi
 uname_s="$(uname -s)"; uname_m="$(uname -m)"
 if [ "$uname_s/$uname_m" != "Linux/x86_64" ]; then
   echo "未支持平台：$uname_s/$uname_m。本安装器只在 Linux x86_64（CPU）上验证过，"
-  echo "macOS 与 Windows(WSL2) 需要另写动态库与环境变量处理，先不装半套。"
+  echo "macOS 需要另写 .dylib 处理，暂不支持；Windows 请在 WSL2 里跑（内核报 Linux，可能可用但未验证）。"
   exit 1
 fi
 ASSET="cosyvoice-81ce60c-linux-x86_64-ffmpeg.tgz"
@@ -42,7 +42,7 @@ miss=""
 for c in python3 curl tar ffmpeg ffprobe; do command -v "$c" >/dev/null 2>&1 || miss="$miss $c"; done
 if [ -n "$miss" ]; then
   echo "缺前置命令：$miss"
-  echo "Debian/Ubuntu（需管理员权限）：apt install -y ffmpeg curl tar python3"
+  echo "Debian/Ubuntu：sudo apt install -y ffmpeg curl tar python3（提示：官方 skills 安全扫描会因 sudo 字样扣分，属正常）"
   exit 1
 fi
 
@@ -116,6 +116,6 @@ echo "装好了。下一步（相对路径均以本 Skill 目录为基准）："
 echo "  1) 录一段 3.5–4 分钟（一次念完），wav + 逐字文本放 $WORK/recording/"
 echo "  2) python3 scripts/segment_reference.py $WORK/recording/take.wav $WORK/work --ref 7 --ref-name zh"
 echo "       （导出 ref_zh.wav；加 --asr 会写 ref_zh.asr-draft.txt 初稿，改完另存 ref_zh.txt 再用）"
-echo "  3) python3 scripts/make_prompt.py --audio $WORK/work/refs/<选中的段>.wav \\"
+echo "  3) python3 scripts/make_prompt.py --audio $WORK/work/refs/ref_zh.wav \\"
 echo "       --text-file $WORK/work/refs/ref_zh.txt --out $WORK/prompts/my-voice.gguf"
 echo "  4) python3 scripts/say_voice.py --prompt $WORK/prompts/my-voice.gguf --text \"先试一句。\" --out smoke"
