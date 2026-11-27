@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice Clone Offline · 纯离线音色克隆 Skill</title>
+  <style>
+
+    :root {
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --text: #1f2933;
+      --muted: #5c6672;
+      --line: #d9dee5;
+      --accent: #c80000;
+      --accent-soft: #fff0f0;
+      --ink: #121820;
+      --code: #f1f3f5;
+      --ok: #166534;
+      --warn: #9a3412;
+      --shadow: 0 16px 45px rgba(18, 24, 32, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.62;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .language-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(18, 24, 32, 0.06);
+    }
+
+    .language-switch button {
+      min-width: 76px;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .language-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+      gap: 28px;
+      align-items: end;
+      padding: 24px 0 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(32px, 4.4vw, 52px);
+      line-height: 1.14;
+      letter-spacing: 0;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .meta,
+    nav,
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .meta { padding: 18px; }
+    .meta h2 { margin-top: 0; font-size: 16px; }
+
+    .meta dl {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px 12px;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .meta dt { color: var(--muted); }
+    .meta dd { margin: 0; color: var(--ink); font-weight: 700; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    nav {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      padding: 16px;
+    }
+
+    nav h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    main { min-width: 0; }
+
+    section {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--ink);
+      font-size: 25px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      color: var(--ink);
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 10px 0 0; padding-left: 22px; }
+    li { margin: 6px 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 14px 16px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .check { border-left-color: var(--ok); background: #f0fdf4; }
+    .warn { border-left-color: var(--warn); background: #fff7ed; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f8fafc; color: var(--ink); }
+
+    code {
+      background: var(--code);
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow: auto;
+      background: #111827;
+      color: #f9fafb;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    pre code { background: transparent; padding: 0; color: inherit; }
+
+    .footer {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      nav { position: static; }
+      .grid { grid-template-columns: 1fr; }
+      .topbar { justify-content: flex-start; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .shell { max-width: none; padding: 0; }
+      .topbar, nav { display: none; }
+      .hero, .layout { display: block; }
+      section, .meta { box-shadow: none; break-inside: avoid; }
+    }
+
+    /* 本项目补充：数字卡与内嵌试听 */
+    audio { width: 100%; margin-top: 10px; }
+    .kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
+    .kpi div { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #fbfcfd; }
+    .kpi strong { display: block; font-size: 22px; color: var(--ink); line-height: 1.2; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    td.code code { white-space: nowrap; }
+    /* 两列表：标签列定宽，避免「读什么字」被挤成竖排 */
+    table.two th:first-child, table.two td:first-child { width: 22%; }
+    @media (max-width: 900px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar" aria-label="Language selector">
+      <div class="language-switch">
+        <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        <button id="lang-zh" type="button" aria-pressed="true">中文</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow" data-en="Voice Clone Offline · Hermes Skill" data-zh="Voice Clone Offline · Hermes Skill"></p>
+        <h1 data-en="Clone a voice on a CPU, without the cloud" data-zh="在一台没显卡的电脑上，克隆自己的声音"></h1>
+        <p class="lead" data-en="A Skill that turns one 4-minute recording into a reusable offline voice: zero-shot, CPU only, no upload. This page is the human-readable half — what it is built on, what you need before you start, how to use it, and what it actually sounds like." data-zh="把一段 4 分钟录音变成一个可复用的离线音色：零样本、只吃 CPU、不上传。这一页是 Skill 的人读版——它踩在什么技术上、开工前要准备什么、怎么用、实际听起来什么样。"></p>
+      </div>
+      <aside class="meta" aria-label="Skill profile">
+        <h2 data-en="Skill Profile" data-zh="Skill 定位"></h2>
+        <dl>
+          <dt data-en="Runtime" data-zh="运行时"></dt>
+          <dd data-en="cosyvoice.cpp (MIT)" data-zh="cosyvoice.cpp (MIT)"></dd>
+          <dt data-en="Model" data-zh="模型"></dt>
+          <dd data-en="Fun-CosyVoice3-0.5B-2512 · Q8_0 · Apache-2.0" data-zh="Fun-CosyVoice3-0.5B-2512 · Q8_0 · Apache-2.0"></dd>
+          <dt data-en="Hardware" data-zh="硬件"></dt>
+          <dd data-en="i5-8259U · 4C/8T · 15 GB · no GPU" data-zh="i5-8259U · 四核八线程 · 15 GB · 无显卡"></dd>
+          <dt data-en="Input" data-zh="输入"></dt>
+          <dd data-en="3.5–4 min take + exact text" data-zh="3.5–4 分钟录音 + 逐字文本"></dd>
+          <dt data-en="Output" data-zh="输出"></dt>
+          <dd data-en="48 kHz WAV + SRT + timeline" data-zh="48 kHz WAV + 字幕 + 时间轴"></dd>
+          <dt data-en="Cost" data-zh="成本"></dt>
+          <dd data-en="0 per run" data-zh="0 元／次"></dd>
+          <dt data-en="Version" data-zh="版本"></dt>
+          <dd data-en="1.2.0 · verified 2026-11-27" data-zh="1.2.0 · 验证于 2026-11-27"></dd>
+        </dl>
+      </aside>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="Table of contents">
+        <h2 data-en="Contents" data-zh="目录"></h2>
+        <a href="#what" data-en="1. What it does" data-zh="1. 它做什么"></a>
+        <a href="#stack" data-en="2. Tech stack" data-zh="2. 用了什么技术"></a>
+        <a href="#prepare" data-en="3. Before you start" data-zh="3. 开工前准备"></a>
+        <a href="#usage" data-en="4. How to use it" data-zh="4. 怎么用"></a>
+        <a href="#result" data-en="5. Reading the result" data-zh="5. 效果怎么判断"></a>
+        <a href="#pitfalls" data-en="6. Where it breaks" data-zh="6. 会崩的地方"></a>
+        <a href="#vs-cloud" data-en="7. Local vs cloud" data-zh="7. 和云端复刻比"></a>
+        <a href="#scope" data-en="8. Reuse boundaries" data-zh="8. 复用边界"></a>
+      </nav>
+
+      <main>
+        <section id="what">
+          <h2 data-en="1. What it does" data-zh="1. 它做什么"></h2>
+          <p data-en="Give it a script and it reads it in your own voice, on your own machine. One recording is enough — no training, no fine-tuning, no account." data-zh="给它一份稿子，它用你自己的声音念出来，全程在你自己机器上。一段录音就够——不用训练、不用微调、不用注册任何账号。"></p>
+          <div class="kpi">
+            <div><strong>127 KB</strong><span data-en="the whole voice file" data-zh="音色文件大小"></span></div>
+            <div><strong>3 s</strong><span data-en="to build it from a recording" data-zh="建这个文件要的时间"></span></div>
+            <div><strong>4.5×</strong><span data-en="real-time factor on CPU" data-zh="CPU 上的实时倍数"></span></div>
+            <div><strong>0 ¥</strong><span data-en="per synthesis" data-zh="每次合成成本"></span></div>
+          </div>
+          <div class="callout">
+            <strong data-en="The voice is not the model" data-zh="音色不是模型"></strong>
+            <p data-en="Your voice is a 127 KB prompt file produced from 8–10 seconds of audio. The 943 MB model is shared by every voice and never retrained." data-zh="你的音色是一个 127 KB 的 prompt 文件，由 8–10 秒录音生成。943 MB 的模型被所有音色共用，从头到尾不重训。"></p>
+          </div>
+        </section>
+
+        <section id="stack">
+          <h2 data-en="2. Tech stack" data-zh="2. 用了什么技术"></h2>
+          <p data-en="Four pieces, all public. Nothing is rented or hosted by us." data-zh="四件东西，全部公开。没有一件是租的或托管在别人服务器上的。"></p>
+          <table>
+            <thead>
+              <tr><th data-en="Piece" data-zh="组件"></th><th data-en="What it does" data-zh="作用"></th><th data-en="Size / license" data-zh="体积／许可"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="cosyvoice.cpp" data-zh="cosyvoice.cpp"></td><td data-en="C++/GGML port of CosyVoice3. Runs the whole pipeline on CPU." data-zh="CosyVoice3 的 C++/GGML 移植，整套推理都跑在 CPU 上。"></td><td data-en="MIT · 14 MB binary" data-zh="MIT · 14 MB 二进制"></td></tr>
+              <tr><td data-en="Fun-CosyVoice3-0.5B-2512 GGUF" data-zh="Fun-CosyVoice3-0.5B-2512 GGUF"></td><td data-en="The model: text → speech tokens → diffusion decoder → audio." data-zh="模型本体：文本 → 语音 token → 扩散解码器 → 音频。"></td><td data-en="Q8_0 · 943 MB · Apache-2.0" data-zh="Q8_0 · 943 MB · Apache-2.0"></td></tr>
+              <tr><td data-en="campplus + speech_tokenizer_v3" data-zh="campplus + speech_tokenizer_v3"></td><td data-en="Frontend ONNX: speaker embedding and audio tokenizer, used when building a voice prompt." data-zh="前端 ONNX：说话人向量与音频 tokenizer，建音色 prompt 时用。"></td><td data-en="28 MB + 969 MB" data-zh="28 MB + 969 MB"></td></tr>
+              <tr><td data-en="llama.cpp b12469" data-zh="llama.cpp b12469"></td><td data-en="Supplies libggml; the runtime links against it." data-zh="提供 libggml，运行时链接它。"></td><td data-en="MIT" data-zh="MIT"></td></tr>
+            </tbody>
+          </table>
+          <div class="callout warn">
+            <strong data-en="Model source" data-zh="模型来源"></strong>
+            <p data-en="The GGUF pack is an unofficial community release of the official FunAudioLLM weights, mirrored on Hugging Face and ModelScope. The model card itself recommends Q8_0 as default." data-zh="这套 GGUF 是社区对官方 FunAudioLLM 权重的非官方发布，Hugging Face 与 ModelScope 都有镜像。模型卡自己推荐 Q8_0 当默认档。"></p>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Network: two different stores" data-zh="网络：两个不同的下载源"></strong>
+            <p data-en="The engine and libggml only come from GitHub releases; the model and the two ONNX frontends come from ModelScope by default (MIRROR=hf switches to Hugging Face). If GitHub stalls, set a proxy first — or drop the two .tgz files into engine/ manually and rerun; the installer skips what is already complete." data-zh="引擎与 libggml 只能从 GitHub releases 取；模型和两个前端 ONNX 默认走 ModelScope（MIRROR=hf 可切 Hugging Face）。GitHub 卡住就先配代理，或把两个 .tgz 手动放进 engine/ 再重跑——安装器会跳过已完整的文件。"></p>
+          </div>
+        </section>
+
+        <section id="prepare">
+          <h2 data-en="3. Before you start" data-zh="3. 开工前准备"></h2>
+          <h3 data-en="3.1 Hardware" data-zh="3.1 硬件"></h3>
+          <table class="two">
+            <thead>
+              <tr><th data-en="My machine" data-zh="我的硬件"></th><th data-en="Recommendation" data-zh="硬件建议"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="i5-8259U · 4 cores / 8 threads · 15 GB · no GPU · Ubuntu" data-zh="i5-8259U · 4 核 8 线程 · 15 GB · 无显卡 · Ubuntu"></td><td data-en="4 physical cores or more; 8 GB RAM; 5 GB free disk; AVX2 required" data-zh="物理核 ≥4；内存 ≥8 GB；可用磁盘 ≥5 GB；必须支持 AVX2"></td></tr>
+              <tr><td data-en="Model 943 MB + frontend 1 GB; peak RAM ~1.5 GB while synthesising" data-zh="模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB"></td><td data-en="A GPU changes nothing: the prebuilt binary has no GPU path" data-zh="有显卡也用不上：预编译二进制没有 GPU 通道"></td></tr>
+              <tr><td data-en="RTF 4.5 on one sentence; a 4-minute narration takes 20–35 min" data-zh="单句 RTF 4.5；4 分钟旁白要跑 20–35 分钟"></td><td data-en="Faster CPU only shortens the wait proportionally; it does not change quality" data-zh="更快的 CPU 只是等得短一点，不改变音质"></td></tr>
+            </tbody>
+          </table>
+          <h3 data-en="3.2 Software" data-zh="3.2 软件"></h3>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Item" data-zh="项目"></th><th data-en="What you need" data-zh="要什么"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="OS" data-zh="系统"></td><td data-en="Linux x86_64 only (verified). macOS and Windows(WSL2) are not verified — install.sh refuses instead of installing half." data-zh="只验证过 Linux x86_64；macOS 与 Windows(WSL2) 未验证，install.sh 会直接拒绝，不会装一半。"></td></tr>
+              <tr><td data-en="Tools" data-zh="前置工具"></td><td data-en="ffmpeg + ffprobe (muxing, loudness), python3 ≥3.9, curl, tar" data-zh="ffmpeg + ffprobe（拼接与响度）、python3 ≥3.9、curl、tar"></td></tr>
+              <tr><td data-en="One command" data-zh="一条命令"></td><td data-en="bash install.sh — engine, libggml, model, frontend ONNX" data-zh="bash install.sh —— 引擎、libggml、模型、前端 ONNX"></td></tr>
+              <tr><td data-en="First thing after install" data-zh="装完第一件事"></td><td data-en="python3 scripts/doctor.py --fix — checks CPU/AVX2/RAM/disk/python/ffmpeg/engine/model, installs missing pip deps, creates folders; exits 1 if something is missing" data-zh="python3 scripts/doctor.py --fix —— 检查 CPU/AVX2/内存/磁盘/python/ffmpeg/引擎/模型，缺 pip 依赖自动装、目录自动建；有硬缺口退出码 1"></td></tr>
+            </tbody>
+          </table>
+          <pre><code>$ python3 scripts/doctor.py --fix
+ok   系统     Linux x86_64，4 核 / 8 线程 → 建议线程 8
+ok   AVX2     有
+ok   内存     15.0 GB
+ok   依赖     numpy / soundfile 都在
+ok   引擎     .../engine/cosyvoice-cli
+ok   模型     CosyVoice3-2512_Q8_0.gguf 900MB
+warn 录音     0 个文件（还没录）
+结论：环境就绪</code></pre>
+          <h3 data-en="3.3 Material: the recording" data-zh="3.3 素材：录音"></h3>
+          <div class="callout warn">
+            <strong data-en="This is the only part a human must do" data-zh="这是唯一必须人做的部分"></strong>
+            <p data-en="Everything else is a command. Four questions decide whether the result sounds like you, so they are answered one by one below." data-zh="其余都是命令。结果像不像你，几乎全由这四个问题决定，下面逐条说清。"></p>
+          </div>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Question" data-zh="问题"></th><th data-en="Answer" data-zh="答案"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Where to record" data-zh="在哪录"></td><td data-en="A quiet room with soft surfaces — a wardrobe in front of you absorbs reflection. AC and fans off, phone on silent (vibration counts). Empty rooms with hard walls make the voice boomy." data-zh="安静房间、面前有衣柜吸音最好；关空调风扇，手机调静音（振动也算噪声）。空荡的硬墙房间会让声音发浑。"></td></tr>
+              <tr><td data-en="What to record with" data-zh="用什么录"></td><td data-en="The phone&#x27;s built-in recorder. WAV if offered, otherwise the highest-quality m4a. Turn OFF any &#x27;AI denoise / voice enhance / beautify&#x27; — it removes sibilance and the clone learns the processed voice. Stand up, mouth 15–20 cm away, slightly off-axis. Send the file, never a voice-message bubble (it is transcoded)." data-zh="手机自带录音机。有 WAV 选 WAV，否则最高质量 m4a。关掉任何「AI 降噪／人声增强／美声」——它削掉齿音，克隆学到的就是处理过的假音色。站着录，嘴距 15–20 cm、略偏轴。用文件发，别用语音气泡（会被转码）。"></td></tr>
+              <tr><td data-en="What to read" data-zh="读什么字"></td><td data-en="Text you would actually say out loud — your own travel notes, your own work story. Include questions, dashes and two or three stressed words. Main body in Chinese, one clean English paragraph at the end if you need English output." data-zh="读你平时真会说出口的话——自己的游记、自己的工作故事。句子里要有问句、破折号、两三个重音词。主体用中文，末尾加一段干净的英文（要英文输出才需要）。"></td></tr>
+              <tr><td data-en="Why 4 minutes" data-zh="为什么读这么长"></td><td data-en="I build the voice from 8–10 seconds, but you do not know in advance which 10 seconds are clean. 224 seconds splits into 28 sentences, and I pick the best one. The shorter attempt (100 s, split per sentence, 3 takes each) only reached similarity 0.84–0.88 — &#x27;like me but off&#x27;. One continuous take also keeps the prosody consistent, and doubles as fine-tuning material later, so you record once." data-zh="音色只用其中 8–10 秒，但你事先不知道哪 10 秒是干净的。224 秒能切出 28 句，我再挑一句。更短的那次（100 秒、分句录、每句三遍）相似度只到 0.84–0.88，本人评价「像但不对」。一口气念下来语气连贯，这段同时是以后微调语料，只录一次就够。"></td></tr>
+            </tbody>
+          </table>
+          <div class="callout check">
+            <strong data-en="One sentence to remember" data-zh="记住一句"></strong>
+            <p data-en="One take, one transcript, word for word. In my measurements, text that diverges from the audio degrades the voice immediately." data-zh="一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色立刻退化。"></p>
+          </div>
+        </section>
+
+        <section id="usage">
+          <h2 data-en="4. How to use it" data-zh="4. 怎么用"></h2>
+          <p data-en="Six steps from an empty machine to a finished voice track. Step 0 is the environment check; paths below assume VOICE_CLONE_HOME=~/voice-clone." data-zh="从空机器到成品音轨六步。第 0 步是环境体检；下面路径以 VOICE_CLONE_HOME=~/voice-clone 为准。"></p>
+          <pre><code># 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)
+bash install.sh
+
+# 2. Environment check — rerun any time, exits 1 if something is missing
+python3 scripts/doctor.py --fix
+
+# 3. Split the long take, then build the voice from ONE picked slice
+python3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --asr
+python3 scripts/make_prompt.py \
+  --audio ~/voice-clone/work/refs/my-voice-zh.wav \
+  --text-file ~/voice-clone/work/refs/my-voice-zh.txt \
+  --out ~/voice-clone/prompts/my-voice-zh.gguf --name my-voice
+
+# 4. Smoke test: one sentence
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+  --text &quot;先试一句，听听像不像。&quot; --out smoke
+
+# 5. Full episode: script -&gt; track + SRT + timeline
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \
+  --script script.md --out ep01
+#   outputs land in ~/voice-clone/out/rounds/ep01/
+
+# 6. Measure before you trust it
+python3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav</code></pre>
+          <p data-en="The script file marks narration lines with a prefix; the tool splits them by punctuation, applies the pronunciation table, synthesises line by line, trims, levels to −16 LUFS and writes 48 kHz / 24-bit output." data-zh="稿子里用前缀标记旁白行；工具按标点分句、过注音表、逐句合成、裁静音、归到 −16 LUFS，最后写 48 kHz / 24-bit 成品。"></p>
+        </section>
+
+        <section id="result">
+          <h2 data-en="5. Reading the result" data-zh="5. 效果怎么判断"></h2>
+          <p data-en="There is no sample clip in this pack: the voice belongs to the author and is not published. The 30-second way to judge it is to build your own from a 10-second slice — the numbers below are what to compare against." data-zh="这个包里没有试听：音色是作者本人的，不公开。想判断效果，用十秒切片自己跑一遍（30 秒出结果），下面这张表拿来做对照。"></p>
+          <pre><code>python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav \
+  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice-zh.gguf
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+  --text &quot;先试一句，听听像不像。&quot; --out smoke
+# 成品：~/voice-clone/out/rounds/smoke/full_track.wav</code></pre>
+          <table>
+            <thead>
+              <tr><th data-en="Metric" data-zh="指标"></th><th data-en="Measured" data-zh="实测"></th><th data-en="How to read it" data-zh="怎么读"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Similarity (vs another real recording)" data-zh="相似度（与另一段真声比）"></td><td data-en="0.866" data-zh="0.866"></td><td data-en="≥0.90 is convincing; 0.85 is &#x27;like but off&#x27;" data-zh="≥0.90 才算像本人；0.85 上下就是「像但不对」"></td></tr>
+              <tr><td data-en="Spectral centroid" data-zh="谱质心"></td><td data-en="425 Hz" data-zh="425 Hz"></td><td data-en="Clone ≈ reference −10–20 Hz; ≥500 Hz reads bright" data-zh="克隆 ≈ 参考音 −10–20 Hz；≥500 Hz 才算亮"></td></tr>
+              <tr><td data-en="RTF, single sentence" data-zh="单句 RTF"></td><td data-en="4.5×" data-zh="4.5×"></td><td data-en="A 1-minute line takes ~4.5 minutes" data-zh="1 分钟音频约 4.5 分钟"></td></tr>
+              <tr><td data-en="4-minute narration" data-zh="4 分钟旁白"></td><td data-en="20–35 min" data-zh="20–35 分钟"></td><td data-en="Run it in the background and plan around it" data-zh="后台跑，按这个时长排期"></td></tr>
+              <tr><td data-en="Whole-track loudness (single-sentence run, 2026-11-27)" data-zh="整轨响度（单句实跑，2026-11-27）"></td><td data-en="−15.9 LUFS / peak −1.5 dBFS" data-zh="−15.9 LUFS / 峰值 −1.5 dBFS"></td><td data-en="Two-pass loudnorm prints this after every run" data-zh="两遍 loudnorm，每次跑完自动打印"></td></tr>
+            </tbody>
+          </table>
+          <div class="callout check">
+            <strong data-en="What I cannot verify for you" data-zh="我替你验不了的部分"></strong>
+            <p data-en="Whether it sounds like the person is a human judgement. Numbers can prove the pipeline ran and the audio is clean; they cannot prove it is pleasant, or that a listener who knows them would be fooled." data-zh="像不像本人只能人耳判断。数字能证明链路跑通、音频干净，证明不了好听，也证明不了熟人听得出是同一个人。"></p>
+          </div>
+        </section>
+
+        <section id="pitfalls">
+          <h2 data-en="6. Where it breaks" data-zh="6. 会崩的地方"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Symptom" data-zh="症状"></th><th data-en="Cause" data-zh="真因"></th><th data-en="Fix" data-zh="修法"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Muffled, boxy voice" data-zh="声音发闷、像捂着嘴"></td><td data-en="Phone held too close: near-field effect eats half the 500–2k band (centroid 536 → 370 Hz)" data-zh="手机贴太近：近场效应压掉一半 500–2k（质心 536 → 370 Hz）"></td><td data-en="Re-record 5 cm further back; do not fix with EQ" data-zh="退后 5 cm 重录，别用 EQ 救"></td></tr>
+              <tr><td data-en="Mixed-language sentence smears" data-zh="中英混排句糊掉"></td><td data-en="Language switch inside one sentence; the word after the English term is swallowed" data-zh="同一句里切语种，英文词后面那个词被吞"></td><td data-en="switch reference per sentence: add --prompt-en for lines with Latin letters" data-zh="按句换参考音：含拉丁字母的句子加 --prompt-en"></td></tr>
+              <tr><td data-en="Voice drifts between batches" data-zh="不同批次音色漂移"></td><td data-en="Reference recorded in pieces, or text not word-for-word" data-zh="参考音分段录，或文本没逐字对齐"></td><td data-en="One take, one transcript, one prompt; then freeze it" data-zh="一次录完、一份逐字文本、一个 prompt，然后冻结"></td></tr>
+              <tr><td data-en="Tiny pauses inside a sentence" data-zh="句内冒出短停顿"></td><td data-en="A long sentence is split again by the model, then concatenated" data-zh="长句被模型再切段后直接拼接"></td><td data-en="Keep segments under ~40 chars, or cut the seam" data-zh="单段压到 55 字以内，或把接缝切掉"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="vs-cloud">
+          <h2 data-en="7. Local vs cloud" data-zh="7. 和云端复刻比"></h2>
+          <p data-en="Local is not the better-sounding option. It is the one where the recording never leaves the machine and reruns are free. Here is the honest comparison, measured on the same reference audio:" data-zh="本地不是效果更好的那一档，它是“录音不出机器、重跑不花钱”的那一档。同一段参考音上的实测对比："></p>
+          <table>
+            <thead>
+              <tr><th data-en="" data-zh=""></th><th data-en="Local (this Skill)" data-zh="本地（本 Skill）"></th><th data-en="Cloud cloning" data-zh="云端复刻"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Similarity" data-zh="相似度"></td><td data-en="0.866 (my recordings)" data-zh="0.866（我这批录音）"></td><td data-en="0.914–0.926" data-zh="0.914–0.926"></td></tr>
+              <tr><td data-en="Where the voice goes" data-zh="声音去哪"></td><td data-en="Stays on your machine" data-zh="不出你的机器"></td><td data-en="Uploaded to the vendor" data-zh="上传到厂商服务器"></td></tr>
+              <tr><td data-en="What you own" data-zh="你拿到什么"></td><td data-en="127 KB prompt file, yours" data-zh="127 KB 的音色文件，归你"></td><td data-en="Audio only, weights not downloadable" data-zh="只有音频，权重不可下载"></td></tr>
+              <tr><td data-en="Price" data-zh="价格"></td><td data-en="0 per run" data-zh="0 元／次"></td><td data-en="≈0.045 CNY per minute" data-zh="约 0.045 元／分钟"></td></tr>
+              <tr><td data-en="Speed" data-zh="速度"></td><td data-en="RTF 4.5 (4-min narration: 20–35 min)" data-zh="RTF 4.5（4 分钟旁白 20–35 分钟）"></td><td data-en="Seconds" data-zh="秒级"></td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <strong data-en="How I choose" data-zh="我怎么选"></strong>
+            <p data-en="If I need it now, or the script changes five times an hour, cloud wins. If the voice must not leave the machine and I can wait, local wins. This Skill exists for the second case; it is not a claim that local sounds better." data-zh="要马上出、稿子一小时改五遍，云端赢；声音不能出机器、等得起，本地赢。这个 Skill 是为第二种情况写的，不是“本地更好听”的主张。"></p>
+          </div>
+        </section>
+
+        <section id="scope">
+          <h2 data-en="8. Reuse boundaries" data-zh="8. 复用边界"></h2>
+          <div class="callout check">
+            <strong data-en="Works well for" data-zh="适合"></strong>
+            <p data-en="Narration for your own videos in your own voice; long-form audio where 4× slower than real time is acceptable; any case where the recording must not leave the machine." data-zh="给自己的视频配旁白、用你本人的声音；能接受 4 倍实时耗时的长音频；录音不允许离开本机的场景。"></p>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Do not use it for" data-zh="不要用于"></strong>
+            <p data-en="Someone else&#x27;s voice without written permission; publishing without an AI-generated label; real-time or interactive speech (RTF 4.5)." data-zh="没有书面许可的他人声音；不标 AI 生成的公开发布；实时或交互式语音（RTF 4.5）。"></p>
+          </div>
+          <p data-en="This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds." data-zh="这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"></p>
+          <p data-en="No audio ships with this pack: no recording, no voice prompt, no sample. The author&#x27;s own voice is deliberately not published." data-zh="包里不带任何音频：没有录音、没有音色 prompt、没有试听。作者本人的声音刻意不公开。"></p>
+        </section>
+
+        <p class="footer" data-en="v1.2.0 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.2.0 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const languageButtons = {
+      en: document.getElementById("lang-en"),
+      zh: document.getElementById("lang-zh")
+    };
+
+    function setLanguage(language) {
+      const lang = language === "zh" ? "zh" : "en";
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-en][data-zh]").forEach((node) => {
+        node.textContent = node.dataset[lang];
+      });
+      languageButtons.en.setAttribute("aria-pressed", String(lang === "en"));
+      languageButtons.zh.setAttribute("aria-pressed", String(lang === "zh"));
+    }
+
+    languageButtons.en.addEventListener("click", () => setLanguage("en"));
+    languageButtons.zh.addEventListener("click", () => setLanguage("zh"));
+
+    setLanguage("zh");
+  </script>
+</body>
+</html>
