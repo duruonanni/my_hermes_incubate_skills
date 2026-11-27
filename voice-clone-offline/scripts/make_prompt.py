@@ -3,7 +3,7 @@
 
 用法：
   python scripts/make_prompt.py --audio R.wav --text "与录音逐字一致的文本" --out prompt_xxx.gguf
-  python scripts/make_prompt.py --audio R.wav --text-file R.text --out prompt_xxx.gguf --name raya
+  python scripts/make_prompt.py --audio R.wav --text-file R.text --out prompt_xxx.gguf --name my-voice
 
 要点（踩过的坑）：
   - 文本必须与音频**逐字一致**，否则音色明显退化；

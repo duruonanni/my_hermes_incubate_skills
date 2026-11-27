@@ -1,13 +1,12 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.2.1
+version: 1.2.2
 author: Duruo
 license: MIT
 metadata:
   hermes:
     tags: [tts, voice-cloning, offline, cpu, cosyvoice, narration]
-    related_skills: [azure-tts-narration, video-montage, code-rendered-video]
     homepage: voice-clone-offline.html
 ---
 
@@ -83,13 +82,13 @@ ffmpeg -i "$VC/recording/take.m4a" -ar 48000 -ac 1 -c:a pcm_s24le "$VC/recording
 ## 2 体检与切句
 
 ```bash
-python3 scripts/segment_reference.py "$VC/recording/take.wav" "$VC/work" --asr
+python3 scripts/segment_reference.py "$VC/recording/take.wav" "$VC/work"      # --asr 可选：首次会从 HF 下 whisper base（约 150 MB）
 ls "$VC/work/takes" "$VC/work/refs"     # takes = 逐句切片；refs = 可用的参考音候选
 ```
 
 - 看五项：峰值 −3~−6 dBFS、削波样本 0、底噪 ≤−55dB、SNR ≥30dB、句间停顿中位 ≥0.7s。
 - 切句用「底噪+10dB、间隙 0.45s」；0.5 秒以下碎片丢掉（脚本默认 `--min 0.5`），**不拼接**。
-- `--asr` 是可选项，需要 `faster_whisper` 与本地模型（离线可用，但要先下模型）；装不上就跳过，用耳朵听切片。
+- `--asr` 是可选项：需要 `faster_whisper`，且首次运行会从 Hugging Face 下载 whisper base（约 150 MB）。装不上或没网就跳过，用耳朵听切片。
 - 挑参考音：8–10 秒、无口误、有起伏；**中英各挑一段**，并把该段的逐字文本存成同名 `.txt`。
   直接用脚本导出（推荐）：`python3 scripts/segment_reference.py "$VC/recording/take.wav" "$VC/work" --ref 7 --ref-name zh`
   手工剪也行：`ffmpeg -i "$VC/recording/take.wav" -ss 84.7 -to 94.3 -ar 24000 -ac 1 "$VC/work/refs/ref_zh.wav"`
@@ -100,28 +99,28 @@ ls "$VC/work/takes" "$VC/work/refs"     # takes = 逐句切片；refs = 可用�
 
 ```bash
 python3 scripts/make_prompt.py \
-  --audio "$VC/work/refs/my-voice-zh.wav" \
-  --text-file "$VC/work/refs/my-voice-zh.txt" \
-  --out "$VC/prompts/my-voice-zh.gguf" --name my-voice
+  --audio "$VC/work/refs/ref_zh.wav" \
+  --text-file "$VC/work/refs/ref_zh.txt" \
+  --out "$VC/prompts/my-voice.gguf" --name my-voice
 # 英文同理，输出 my-voice-en.gguf
 ```
 
 - 产出只有 120–170 KB：**音色不是模型**，是一个 prompt 文件；943 MB 的模型被所有音色共用。
-- 参考文本必须与那段音频**逐字一致**，不一致音色立刻退化。
+- 参考文本必须与那段音频**逐字一致**；不一致时音色明显退化（我的实测）。
 - 中英各一个 prompt；运行时长句用 `--prompt-en` 按句切换（见下一节）。
 
 ## 4 出片
 
 ```bash
 # 中文为主
-python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice-zh.gguf" --script script.md --out ep01
+python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice.gguf" --script script.md --out ep01
 
 # 含英文词的句子按句换参考音
-python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice-zh.gguf" \
+python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice.gguf" \
   --prompt-en "$VC/prompts/my-voice-en.gguf" --script script.md --out ep01
 
 # 单句试音
-python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice-zh.gguf" --text "单句试音" --out smoke
+python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice.gguf" --text "单句试音" --out smoke
 ```
 
 最小稿子（存成 `script.md`，放在哪个目录都行，`--script` 给绝对路径）：

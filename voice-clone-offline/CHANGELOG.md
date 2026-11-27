@@ -2,6 +2,19 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.2.2 — 2026-11-27
+
+Grok 二次复审后统一的命名与安装体验（逐条核对，两条它记错的没改）：
+
+- **文件名统一**：切句脚导出的是 `work/refs/ref_zh.wav`，文档却写 `my-voice-zh.wav` —— 全部统一成脚本真实产出的 `ref_zh.wav` / `ref_zh.txt`；音色文件名统一成默认值 `prompts/my-voice.gguf`（之前文档写 `my-voice-zh.gguf`）。
+- **安装器先验前置命令**：缺 python3 / curl / tar / ffmpeg / ffprobe 时直接退出并给安装命令，不再下完 2 GB 才失败。
+- **下载加 GGUF 头校验**，并把 sha256 前 16 位打进日志，便于回溯。
+- 新增 `requirements.txt`（numpy / soundfile，`faster-whisper` 为注释可选项）。
+- SKILL 写明 `--asr` 首次运行会从 Hugging Face 下载 whisper base（约 150 MB）；去掉 frontmatter 里指向仓库外的 `related_skills`；`make_prompt.py` 注释里的人名示例换成 `my-voice`。
+- 根 README 补三种安装方式（单 Skill / 装进 `~/.hermes/skills` / 整仓克隆）并更新版本号。
+
+记错、未采纳：「`QUANT=Q4_0`」（install.sh 是 `Q8_0`）、「缺 `references/timbre-fix-chains.md`」（SKILL/README 都没有引用它）。
+
 ## 1.2.1 — 2026-11-27
 
 Grok（cursor-agent，`grok-4.6`）复审后补的两处：

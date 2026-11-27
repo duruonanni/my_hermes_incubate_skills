@@ -305,7 +305,7 @@
           <dt data-en="Cost" data-zh="成本"></dt>
           <dd data-en="0 per run" data-zh="0 元／次"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.2.1 · verified 2026-11-27" data-zh="1.2.1 · 验证于 2026-11-27"></dd>
+          <dd data-en="1.2.2 · verified 2026-11-27" data-zh="1.2.2 · 验证于 2026-11-27"></dd>
         </dl>
       </aside>
     </header>
@@ -415,7 +415,7 @@ warn 录音     0 个文件（还没录）
           </table>
           <div class="callout check">
             <strong data-en="One sentence to remember" data-zh="记住一句"></strong>
-            <p data-en="One take, one transcript, word for word. In my measurements, text that diverges from the audio degrades the voice immediately." data-zh="一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色立刻退化。"></p>
+            <p data-en="One take, one transcript, word for word. In my measurements, text that diverges from the audio degrades the voice immediately." data-zh="一次念完，一份逐字文本。我的实测里，文本和音频不一致会让音色明显退化。"></p>
           </div>
         </section>
 
@@ -431,16 +431,16 @@ python3 scripts/doctor.py --fix
 # 3. Split the long take, then build the voice from ONE picked slice
 python3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --asr
 python3 scripts/make_prompt.py \
-  --audio ~/voice-clone/work/refs/my-voice-zh.wav \
-  --text-file ~/voice-clone/work/refs/my-voice-zh.txt \
-  --out ~/voice-clone/prompts/my-voice-zh.gguf --name my-voice
+  --audio ~/voice-clone/work/refs/ref_zh.wav \
+  --text-file ~/voice-clone/work/refs/ref_zh.txt \
+  --out ~/voice-clone/prompts/my-voice.gguf --name my-voice
 
 # 4. Smoke test: one sentence
-python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
   --text &quot;先试一句，听听像不像。&quot; --out smoke
 
 # 5. Full episode: script -&gt; track + SRT + timeline
-python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
   --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \
   --script script.md --out ep01
 #   outputs land in ~/voice-clone/out/rounds/ep01/
@@ -454,8 +454,8 @@ python3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav</
           <h2 data-en="5. Reading the result" data-zh="5. 效果怎么判断"></h2>
           <p data-en="There is no sample clip in this pack: the voice belongs to the author and is not published. The 30-second way to judge it is to build your own from a 10-second slice — the numbers below are what to compare against." data-zh="这个包里没有试听：音色是作者本人的，不公开。想判断效果，用十秒切片自己跑一遍（30 秒出结果），下面这张表拿来做对照。"></p>
           <pre><code>python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav \
-  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice-zh.gguf
-python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
+  --text-file ~/voice-clone/work/refs/ref_zh.txt --out ~/voice-clone/prompts/my-voice.gguf
+python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
   --text &quot;先试一句，听听像不像。&quot; --out smoke
 # 成品：~/voice-clone/out/rounds/smoke/full_track.wav</code></pre>
           <table>
@@ -526,7 +526,7 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf \
           <p data-en="No audio ships with this pack: no recording, no voice prompt, no sample. The author&#x27;s own voice is deliberately not published." data-zh="包里不带任何音频：没有录音、没有音色 prompt、没有试听。作者本人的声音刻意不公开。"></p>
         </section>
 
-        <p class="footer" data-en="v1.2.1 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.2.1 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
+        <p class="footer" data-en="v1.2.2 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.2.2 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
       </main>
     </div>
   </div>

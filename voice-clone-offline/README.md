@@ -27,8 +27,9 @@ python3 scripts/doctor.py --fix   # 之后随时可重跑；退出码 1 = 还有
 
 1. 录 3.5–4 分钟（一次念完，详见 SKILL.md 第 1 节），wav + 逐字文本放 `~/voice-clone/recording/`
 2. 切句挑片：`python3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --ref 7 --ref-name zh`
-3. 建音色：`python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav --text-file <该段逐字文本> --out ~/voice-clone/prompts/my-voice-zh.gguf`
-4. 试音：`python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice-zh.gguf --text "先试一句。" --out smoke`
+   （产出 `work/refs/ref_zh.wav`；把这一段念的文字存成同目录 `ref_zh.txt`，一个字都不能差）
+3. 建音色：`python3 scripts/make_prompt.py --audio ~/voice-clone/work/refs/ref_zh.wav --text-file <该段逐字文本> --out ~/voice-clone/prompts/my-voice.gguf`
+4. 试音：`python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf --text "先试一句。" --out smoke`
 5. 出片：`python3 scripts/say_voice.py --prompt ... --script script.md --out ep01`
 
 成品在 `~/voice-clone/out/rounds/<out>/`：48 kHz/24bit WAV、逐句 wav、SRT、时间轴、REPORT。
