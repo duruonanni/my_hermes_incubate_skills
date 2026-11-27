@@ -1,6 +1,6 @@
 {
  "version": 1,
- "policy": "全局注音。① 逐字母念的缩写（NUC/API/AI/CPU/GPU）写成「单字母+空格」；② 按词连读的（NAS/APP）放 no_split 不拆；③ 英文专名保持原文；④ 中文单字被读错时加注音，不改稿子。英文键匹配不分大小写。",
+ "policy": "逐字母念的缩写写进 map（单字母+空格）；按词连读的放 no_split；英文专名保持原文；中文单字被模型读错时加一条注音，不改稿子。英文键匹配不分大小写。",
  "map": {
   "NUC": "N U C",
   "API": "A P I",
@@ -9,12 +9,7 @@
   "GPU": "G P U",
   "SSD": "S S D",
   "USB": "U S B",
-  "IDE": "I D E",
-  "擅长": "善长",
-  "绊": "半",
-  "Workbuddy": "Work Buddy",
-  "Cron": "Kron",
-  "Watchdog": "Watch Dog"
+  "IDE": "I D E"
  },
  "no_split": [
   "NAS",
@@ -23,7 +18,19 @@
  "expand": {
   "Hermes": "Hermes Agent"
  },
- "notes": {
-  "rule": "句中不改，只有句末的 Hermes 补成 Hermes Agent；自己项目里的人名替换请在 map 里自行添加。"
- }
+ "_examples": {
+  "把人名读成中文": {
+   "Duruo": "<redacted-alias>"
+  },
+  "中文单字被读错": {
+   "擅长": "善长",
+   "绊": "半"
+  },
+  "连读品牌词拆开": {
+   "Workbuddy": "Work Buddy",
+   "Cron": "Kron",
+   "Watchdog": "Watch Dog"
+  }
+ },
+ "_note": "_examples 里是我自己踩过的三条，照着格式往 map 里加即可；默认表只放通用缩写，避免把别人的个人词表带进你的项目。"
 }

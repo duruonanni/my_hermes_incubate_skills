@@ -8,7 +8,7 @@
 
 | Skill | 做什么 | 版本 | 需要什么 |
 |---|---|---|---|
-| [`voice-clone-offline`](voice-clone-offline/) | 用一段 3.5–4 分钟录音，在纯 CPU 上克隆出可复用的音色，离线出整轨旁白 | 1.2.2 | Linux x86_64、4 核 / 8 GB、约 2 GB 磁盘 |
+| [`voice-clone-offline`](voice-clone-offline/) | 用一段 3.5–4 分钟录音，在纯 CPU 上克隆出可复用的音色，离线出整轨旁白 | 1.2.3 | Linux x86_64、4 核 / 8 GB、约 2 GB 磁盘 |
 
 ## 怎么用
 
@@ -21,13 +21,16 @@ cd ~/voice-clone-offline
 bash install.sh          # 装引擎与模型（约 2 GB），末尾自动体检
 ```
 
-**方式二：装进 Hermes 的 skills 目录**（让 agent 自动加载）
+**方式二：用 Hermes 官方安装命令装进 skills 目录**（让 agent 自动加载）
 
 ```bash
-git clone --depth 1 https://github.com/duruonanni/my_hermes_incubate_skills.git /tmp/incubate
-cp -r /tmp/incubate/voice-clone-offline ~/.hermes/skills/voice-clone-offline
-# 之后新开会话，agent 就能按 SKILL.md 执行；模型与数据仍在 ~/voice-clone/
+hermes skills install duruonanni/my_hermes_incubate_skills/voice-clone-offline --yes --force
+cd ~/.hermes/skills/voice-clone-offline && bash install.sh   # 引擎和模型必须再跑这一步
 ```
+
+`--force` 的原因：这个包会远程下载模型、调用子进程跑引擎，官方安全扫描会判成 high-risk，
+不加 `--force` 会被拦下。不想加就走方式一或方式三（git 拷贝不经过扫描）。
+装完**一定**要进目录跑 `install.sh`，否则只有脚本、没有引擎和模型。
 
 **方式三：整仓克隆**（想同时看多个 Skill、或改 `_page/` 生成器）
 
@@ -46,7 +49,7 @@ bash install.sh
 ## 版本
 
 版本跟每个 Skill 目录走（`SKILL.md` frontmatter + `CHANGELOG.md`），仓库本身不打总版本。
-发版 tag 用 `<skill>-vX.Y.Z`，例如 `voice-clone-offline-v1.2.2`。
+发版 tag 用 `<skill>-vX.Y.Z`，例如 `voice-clone-offline-v1.2.3`。
 
 `_page/` 是共享的人读页生成器：改完 `page.json` 跑 `python3 ../_page/build.py page.json --out <skill>.html`，
 版本号会自动从 `SKILL.md` 读进来。

@@ -1,7 +1,7 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.2.2
+version: 1.2.3
 author: Duruo
 license: MIT
 metadata:
@@ -82,7 +82,9 @@ ffmpeg -i "$VC/recording/take.m4a" -ar 48000 -ac 1 -c:a pcm_s24le "$VC/recording
 ## 2 体检与切句
 
 ```bash
-python3 scripts/segment_reference.py "$VC/recording/take.wav" "$VC/work"      # --asr 可选：首次会从 HF 下 whisper base（约 150 MB）
+python3 scripts/segment_reference.py "$VC/recording/take.wav" "$VC/work" --ref 7 --ref-name zh
+#   加 --asr 会写一份 ref_zh.asr-draft.txt 初稿（首次会从 HF 下 whisper base，约 150 MB）；
+#   ASR 会错同音字/数字/英文词——对着音频改完另存成 ref_zh.txt 再喂 make_prompt.py
 ls "$VC/work/takes" "$VC/work/refs"     # takes = 逐句切片；refs = 可用的参考音候选
 ```
 
