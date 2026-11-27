@@ -1,7 +1,7 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.2.0
+version: 1.2.1
 author: Duruo
 license: MIT
 metadata:
@@ -70,6 +70,9 @@ python3 scripts/doctor.py --fix   # 第一件事；退出码 1 = 还有硬缺口
 
 录法：**一次念完 3.5–4 分钟**，句间停 1 秒，念错停 1 秒从本句开头接着说、不回退。
 留存：原始录音 + **逐字文本** + 录制日期。文本与音频不一致会让音色明显退化（我的实测，不是普适定律）。
+
+**文件怎么到这台机器上**：手机录完用 U 盘拷、或 `scp take.m4a 你的用户名@机器IP:~/voice-clone/recording/`；
+统一命名成 `take.m4a`（或 `take.wav`），后面命令都按这个名字写。
 
 m4a 先转 WAV 再进流程（切句脚本用 soundfile 读，m4a 能否读取决于本机 libsndfile）：
 
@@ -156,6 +159,9 @@ python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice-zh.gguf" --text "单
 | 响度 | −16 LUFS / 峰值 ≤−1.5 dBFS | `say_voice.py` 已做两遍 loudnorm 并打印实测值 |
 
 自然度、情绪、像不像，只能人耳判；数字只能证明链路跑通、音频干净。上面的阈值是**我这台机器 + 我这批录音**上的观察值，不是普适门槛。
+
+**包里不带相似度计算工具**：campplus 打分脚本没有随包发布。要算相似度得自己接 sherpa-onnx 的说话人向量模型
+（`3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`），拿同一人两段录音算余弦；没有它就看两条：谱质心（`measure_timbre.py`）和人耳。
 
 ## 6 会崩的地方
 
