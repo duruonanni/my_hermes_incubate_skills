@@ -1,0 +1,42 @@
+{
+  "id": "example-voice",
+  "name_zh": "示例音色（改成你自己的）",
+  "created": "2026-11-28",
+  "engine": {
+    "kind": "cosyvoice.cpp",
+    "model": "CosyVoice3-2512_Q8_0.gguf",
+    "prompt": "prompts/my-voice.gguf",
+    "threads": 8,
+    "diffusion_steps": 4,
+    "speed": 1.0,
+    "flags": [
+      "--disable-fast-split",
+      "--disable-text-splitting"
+    ]
+  },
+  "post": {
+    "eq": "highpass=f=75,equalizer=f=180:t=q:w=1.0:g=-1.5,equalizer=f=3000:t=q:w=1.4:g=1.2",
+    "loudnorm": "loudnorm=I=-16:TP=-1.5:LRA=11",
+    "loudnorm_passes": 2,
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "gap_seconds": 0.45
+  },
+  "text_rules": {
+    "pronunciation_table": "assets/pronunciation.json",
+    "prompt_en": "off（只在排查混读句时临时开）",
+    "never_edit_script": "读错修注音表，不改稿子"
+  },
+  "verified": {
+    "method": "本人同句录音 vs 合成，第三方盲听",
+    "result": "待填：通过/未通过",
+    "duration_delta_pct": null,
+    "centroid_delta_hz": null,
+    "band_500_2k_delta_pp": null
+  },
+  "notes": [
+    "speed 不要用来对齐时长，加速会压低谱质心、听感变闷",
+    "loudnorm 两遍：短轨单遍收不准",
+    "换录音必须先重做 prompt 再复验"
+  ]
+}
