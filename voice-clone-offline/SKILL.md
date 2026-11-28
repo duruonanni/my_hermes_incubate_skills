@@ -1,7 +1,7 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.2.5
+version: 1.3.0
 author: Duruo
 license: MIT
 metadata:
@@ -145,6 +145,8 @@ python3 scripts/say_voice.py --prompt "$VC/prompts/my-voice.gguf" --text "单句
 | `VOICE_CLONE_MODEL` | `$VC/engine/CosyVoice3-2512_Q8_0.gguf` | 模型 |
 | `VOICE_CLONE_PROMPT` | `$VC/prompts/my-voice.gguf` | 默认音色 |
 | `VOICE_CLONE_THREADS` / `_STEPS` | `8` / `4` | 线程、扩散步数 |
+
+**把音色固定下来**：用 `profiles/example-profile.json` 记录 prompt / speed / steps / 后期链，用 `docs/voice-profile.md` 的流程做一次盲听验证；之后只改 profile，不手敲参数。
 
 注音表 `assets/pronunciation.json`：逐字母念的缩写写进 `map`（`NUC → N U C`），按词连读的放 `no_split`（`NAS`）；
 英文专名保持原文；中文单字被读错时加一条注音，**不改稿子**。

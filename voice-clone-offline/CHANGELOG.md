@@ -2,6 +2,12 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.3.0 — 2026-11-28
+
+- 新增 `docs/voice-profile.md`：怎么把一个音色固定成可复现的 profile（prompt / speed / steps / 后期链各管什么，为什么 `speed` 不能拿来对齐时长，盲听验收的三个数）。
+- 新增 `profiles/example-profile.json` 模板。
+- 本地生产脚本 `say_voice.py` 增加 `DURUO_SPEED` 环境变量（默认 1.0），语速从此走配置而不是手敲参数。
+
 ## 1.2.5 — 2026-11-27
 
 - **修掉一处由我引入的隐私残留**：`assets/pronunciation.json` 的 `_examples` 里还留着一条“作者人名 → 中文读法”的真实例子，被 `check_no_private.sh` 抓到；已换成占位示例。
