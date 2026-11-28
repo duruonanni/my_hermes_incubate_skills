@@ -2,6 +2,11 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.2.5 — 2026-11-27
+
+- **修掉一处由我引入的隐私残留**：`assets/pronunciation.json` 的 `_examples` 里还留着一条“作者人名 → 中文读法”的真实例子，被 `check_no_private.sh` 抓到；已换成占位示例。
+- **校验从「我记得」变成「机器不放行」**：新增 `scripts/verify.sh`（语法 / 生成物与 page.json 一致 / preflight / 脱敏 / 残留文件，一条命令四类检查）、`.github/workflows/verify.yml`（每次 push 和 PR 跑同一份）、以及仓库本地 `pre-commit` 钩子（不过不许提交）。
+
 ## 1.2.4 — 2026-11-27
 
 Grok 第四轮复审，五条全部成立（其中一条是上一版我声称改了、实际没改）：
