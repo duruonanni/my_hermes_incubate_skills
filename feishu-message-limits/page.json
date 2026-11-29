@@ -229,12 +229,12 @@
                 "zh": "上传带 duration"
               },
               {
-                "en": "Upload accepts duration in milliseconds; without it the player shows no length",
-                "zh": "上传接口接受 duration（毫秒）；不传则播放器显示不出时长"
+                "en": "Upload accepts duration in milliseconds; omit it and the bubble shows 0:00 (it still plays, the progress bar just never moves) — the message reads back as duration: 0",
+                "zh": "上传接口接受 duration（毫秒）；不传则气泡显示 0:00（能点开播、进度条不动，容易被误判成编码坏了），消息回读 duration 为 0"
               },
               {
-                "en": "Pass duration from ffprobe",
-                "zh": "用 ffprobe 读出时长后传进去"
+                "en": "Pass ffprobe's duration in the UPLOAD body; repeating it in the message content is optional",
+                "zh": "用 ffprobe 读出时长塞进上传体；消息 content 里再写一遍可有可无"
               }
             ],
             [

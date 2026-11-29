@@ -299,7 +299,7 @@
           <dt data-en="Audio cap" data-zh="单条语音"></dt>
           <dd data-en="60 s" data-zh="60 s"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.1.4" data-zh="1.1.4"></dd>
+          <dd data-en="1.1.5" data-zh="1.1.5"></dd>
         </dl>
       </aside>
     </header>
@@ -346,7 +346,7 @@
               <tr><td data-en="读话题历史" data-zh="读话题历史"></td><td data-en="230027 on group threads (needs im:message.group_msg); DM threads usually read fine" data-zh="群话题回 230027（要 im:message.group_msg）；DM 话题通常能读"></td><td data-en="Cache the anchor per (chat_id, thread_id) when sending" data-zh="发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"></td></tr>
               <tr><td data-en="语音的 msg_type 是 audio" data-zh="语音的 msg_type 是 audio"></td><td data-en="msg_type=audio sends a voice message; msg_type=media is a video. Mismatching the upload type returns 230055" data-zh="语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055"></td><td data-en="Dispatch by kind: audio → audio, video → media" data-zh="按类型分派：语音 audio、视频 media"></td></tr>
               <tr><td data-en="语音必须是 .opus" data-zh="语音必须是 .opus"></td><td data-en="file_name=xxx.mp3 with file_type=opus → HTTP 400" data-zh="文件名 xxx.mp3 配 file_type=opus → HTTP 400"></td><td data-en="Transcode, and upload with a .opus name" data-zh="先转码，上传名也改成 .opus"></td></tr>
-              <tr><td data-en="上传带 duration" data-zh="上传带 duration"></td><td data-en="Upload accepts duration in milliseconds; without it the player shows no length" data-zh="上传接口接受 duration（毫秒）；不传则播放器显示不出时长"></td><td data-en="Pass duration from ffprobe" data-zh="用 ffprobe 读出时长后传进去"></td></tr>
+              <tr><td data-en="上传带 duration" data-zh="上传带 duration"></td><td data-en="Upload accepts duration in milliseconds; omit it and the bubble shows 0:00 (it still plays, the progress bar just never moves) — the message reads back as duration: 0" data-zh="上传接口接受 duration（毫秒）；不传则气泡显示 0:00（能点开播、进度条不动，容易被误判成编码坏了），消息回读 duration 为 0"></td><td data-en="Pass ffprobe&#x27;s duration in the UPLOAD body; repeating it in the message content is optional" data-zh="用 ffprobe 读出时长塞进上传体；消息 content 里再写一遍可有可无"></td></tr>
               <tr><td data-en="Voice length: no platform limit; script defaults to 60 s" data-zh="语音时长：平台没有限制，脚本默认 60 秒"></td><td data-en="Re-checked 2026-11-29: the upload / send / message-content docs state no voice length cap, and a 74.6 s voice message went through (bubble shows 1:14, body duration:74626). The familiar 60 s comes from the speech-to-text file_recognize API (&quot;less than 60s&quot;), which is ASR, not IM" data-zh="2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 duration:74626）。常见的「60 秒」出自语音识别 file_recognize 的「less than 60s」，那是 ASR 不是 IM"></td><td data-en="60 s is the script&#x27;s UX default; raise it with --max-audio-sec, or send long audio as a file" data-zh="60 秒是脚本的 UX 默认值，--max-audio-sec 可调；长内容建议发文件"></td></tr>
               <tr><td data-en="两个上传接口" data-zh="两个上传接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要一个函数通吃"></td></tr>
               <tr><td data-en="markdown 会被识别成 post" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
@@ -438,7 +438,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
           <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
         </section>
 
-        <p class="footer" data-en="feishu-message-limits · v1.1.4 · MIT" data-zh="feishu-message-limits · v1.1.4 · MIT"></p>
+        <p class="footer" data-en="feishu-message-limits · v1.1.5 · MIT" data-zh="feishu-message-limits · v1.1.5 · MIT"></p>
       </main>
     </div>
   </div>
