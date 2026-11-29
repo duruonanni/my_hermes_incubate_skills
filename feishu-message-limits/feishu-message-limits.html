@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>飞书发消息：硬限制与错误码</title>
+  <style>
+
+    :root {
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --text: #1f2933;
+      --muted: #5c6672;
+      --line: #d9dee5;
+      --accent: #c80000;
+      --accent-soft: #fff0f0;
+      --ink: #121820;
+      --code: #f1f3f5;
+      --ok: #166534;
+      --warn: #9a3412;
+      --shadow: 0 16px 45px rgba(18, 24, 32, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.62;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .language-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(18, 24, 32, 0.06);
+    }
+
+    .language-switch button {
+      min-width: 76px;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .language-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+      gap: 28px;
+      align-items: end;
+      padding: 24px 0 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(32px, 4.4vw, 52px);
+      line-height: 1.14;
+      letter-spacing: 0;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .meta,
+    nav,
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .meta { padding: 18px; }
+    .meta h2 { margin-top: 0; font-size: 16px; }
+
+    .meta dl {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px 12px;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .meta dt { color: var(--muted); }
+    .meta dd { margin: 0; color: var(--ink); font-weight: 700; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    nav {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      padding: 16px;
+    }
+
+    nav h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    main { min-width: 0; }
+
+    section {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--ink);
+      font-size: 25px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      color: var(--ink);
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 10px 0 0; padding-left: 22px; }
+    li { margin: 6px 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 14px 16px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .check { border-left-color: var(--ok); background: #f0fdf4; }
+    .warn { border-left-color: var(--warn); background: #fff7ed; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f8fafc; color: var(--ink); }
+
+    code {
+      background: var(--code);
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow: auto;
+      background: #111827;
+      color: #f9fafb;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    pre code { background: transparent; padding: 0; color: inherit; }
+
+    .footer {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      nav { position: static; }
+      .grid { grid-template-columns: 1fr; }
+      .topbar { justify-content: flex-start; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .shell { max-width: none; padding: 0; }
+      .topbar, nav { display: none; }
+      .hero, .layout { display: block; }
+      section, .meta { box-shadow: none; break-inside: avoid; }
+    }
+
+    /* 本项目补充：数字卡与内嵌试听 */
+    audio { width: 100%; margin-top: 10px; }
+    .kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
+    .kpi div { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #fbfcfd; }
+    .kpi strong { display: block; font-size: 22px; color: var(--ink); line-height: 1.2; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    td.code code { white-space: nowrap; }
+    /* 两列表：标签列定宽，避免「读什么字」被挤成竖排 */
+    table.two th:first-child, table.two td:first-child { width: 22%; }
+    @media (max-width: 900px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar" aria-label="Language selector">
+      <div class="language-switch">
+        <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        <button id="lang-zh" type="button" aria-pressed="true">中文</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow" data-en="Feishu / Lark IM API" data-zh="Feishu / Lark IM API"></p>
+        <h1 data-en="飞书发消息：硬限制与错误码" data-zh="飞书发消息：硬限制与错误码"></h1>
+        <p class="lead" data-en="不是权限问题的那一类限制。先查表，再写发送代码。" data-zh="不是权限问题的那一类限制。先查表，再写发送代码。"></p>
+      </div>
+      <aside class="meta" aria-label="Skill profile">
+        <h2 data-en="目录" data-zh="目录"></h2>
+        <dl>
+          <dt data-en="Limits" data-zh="硬限制"></dt>
+          <dd data-en="11 条" data-zh="11 条"></dd>
+          <dt data-en="File cap" data-zh="单文件上限"></dt>
+          <dd data-en="30 MB" data-zh="30 MB"></dd>
+          <dt data-en="Audio cap" data-zh="单条语音"></dt>
+          <dd data-en="60 s" data-zh="60 s"></dd>
+          <dt data-en="Version" data-zh="版本"></dt>
+          <dd data-en="1.0.0" data-zh="1.0.0"></dd>
+        </dl>
+      </aside>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="Table of contents">
+        <h2 data-en="飞书消息" data-zh="飞书消息"></h2>
+        <a href="#what" data-en="1. What it does" data-zh="1. 它做什么"></a>
+        <a href="#walls" data-en="2. The walls" data-zh="2. 会撞到的墙"></a>
+        <a href="#prepare" data-en="3. Before you start" data-zh="3. 开工前准备"></a>
+        <a href="#usage" data-en="4. How to use" data-zh="4. 怎么用"></a>
+        <a href="#verify" data-en="5. Verifying a delivery" data-zh="5. 怎么验证送达"></a>
+        <a href="#broken" data-en="6. Where it breaks" data-zh="6. 会崩的地方"></a>
+        <a href="#scope" data-en="7. Reuse boundaries" data-zh="7. 复用边界"></a>
+      </nav>
+
+      <main>
+        <section id="what">
+          <h2 data-en="1. What it does" data-zh="1. 它做什么"></h2>
+          <p data-en="Feishu&#x27;s IM API has a set of hard limits that are not permission problems. Each one has an error code you can reproduce and exactly one right fix. This package collects them in one table, plus a sender script that enforces them so you do not find out in production." data-zh="飞书 IM API 有一组硬限制，它们不是权限问题。每条都有可复现的错误码，也只有一个正确修法。这个包把它们收成一张表，外加一个把这些限制写进代码的发送脚本，免得你在线上才发现。"></p>
+          <div class="kpi">
+            <div><strong>11</strong><span data-en="documented hard limits" data-zh="条可复现的硬限制"></span></div>
+            <div><strong>30 MB</strong><span data-en="per file, hard cap" data-zh="单文件上限"></span></div>
+            <div><strong>60 s</strong><span data-en="per voice message" data-zh="单条语音上限"></span></div>
+            <div><strong>0</strong><span data-en="extra python deps" data-zh="额外 Python 依赖"></span></div>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Errors point the wrong way" data-zh="报错普遍指错方向"></strong>
+            <p data-en="A 30 MB overflow can surface as an empty response, a 234037 download limit shows up only in DEBUG logs, and thread_id misuse returns a generic field-validation error. Reading the message literally sends you after tokens and permissions that are fine." data-zh="30 MB 超限可能只表现为空响应；234037 这类下载上限只在 DEBUG 日志里留一行；话题 id 用错只回一个笼统的字段校验错误。照报错字面去查 token 和权限，会查很久，而那两样都是好的。"></p>
+          </div>
+        </section>
+
+        <section id="walls">
+          <h2 data-en="2. The walls" data-zh="2. 会撞到的墙"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Limit" data-zh="限制"></th><th data-en="What you see" data-zh="表现"></th><th data-en="Fix" data-zh="修法"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="File ≤ 30 MB" data-zh="单文件 ≤30 MB"></td><td data-en="234006 The file size exceed the max value (via a gateway: empty response, client-side JSONDecodeError)" data-zh="234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"></td><td data-en="Compress, split into &lt;25 MB parts, or use a shared drive" data-zh="压缩、分卷（每卷 &lt;25 MB 留余量）、或改用共享盘"></td></tr>
+              <tr><td data-en="Bot download cap" data-zh="机器人下载也有限额"></td><td data-en="234037 Downloaded file size exceeds limit; SDK logs it at DEBUG only" data-zh="234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行"></td><td data-en="Send via shared drive, or compress/split; first confirm whether the file landed at all" data-zh="让用户走共享盘或压缩拆分；先确认文件到底有没有落地"></td></tr>
+              <tr><td data-en="receive_id_type set" data-zh="receive_id_type 取值"></td><td data-en="thread_id → 99992402 field validation failed, every time" data-zh="传 thread_id → 99992402 field validation failed，每次都失败"></td><td data-en="Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true" data-zh="用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息"></td></tr>
+              <tr><td data-en="Reading thread history" data-zh="读话题历史"></td><td data-en="230027 on group threads (needs im:message.group_msg); DM threads usually read fine" data-zh="群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读"></td><td data-en="Cache the anchor per (chat_id, thread_id) when sending instead of reading back" data-zh="发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"></td></tr>
+              <tr><td data-en="Voice must be .opus" data-zh="语音必须是 .opus"></td><td data-en="file_name=xxx.mp3 with file_type=opus → HTTP 400" data-zh="文件名 xxx.mp3 配 file_type=opus → HTTP 400"></td><td data-en="Transcode, and rename the upload to .opus" data-zh="先转码，上传名也改成 .opus"></td></tr>
+              <tr><td data-en="Voice ≤ 60 s" data-zh="单条语音 ≤60 秒"></td><td data-en="Longer clips get rejected or cut" data-zh="更长的会被拒或播不全"></td><td data-en="Split, or send as a file" data-zh="切段，或改发文件"></td></tr>
+              <tr><td data-en="Two upload endpoints" data-zh="图片和文件是两个接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要用一个上传函数通吃"></td></tr>
+              <tr><td data-en="Markdown sniffing" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
+              <tr><td data-en="Table cells" data-zh="表格单元格"></td><td data-en="Bold, backticks or links inside a cell render literally or break the row" data-zh="格子里写加粗、反引号或链接会原样显示或把整行拆坏"></td><td data-en="Plain text in cells; put emphasis outside the table; ≤4 columns" data-zh="单元格纯文本，强调写在表格外，≤4 列"></td></tr>
+              <tr><td data-en="Thread title &amp; avatar" data-zh="话题标题与头像"></td><td data-en="GET/PATCH /im/v1/threads/&lt;id&gt; returns 404 page not found — the endpoint does not exist" data-zh="GET/PATCH /im/v1/threads/&lt;id&gt; 返回 404 page not found——端点不存在"></td><td data-en="Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name" data-zh="没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="prepare">
+          <h2 data-en="3. Before you start" data-zh="3. 开工前准备"></h2>
+          <h3 data-en="3.1 What you need" data-zh="3.1 要什么"></h3>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Item" data-zh="项"></th><th data-en="Requirement" data-zh="要求"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="App credentials" data-zh="应用凭据"></td><td data-en="A custom app&#x27;s app_id + app_secret, with im:message:send_as_bot and file upload permission" data-zh="自建应用的 app_id + app_secret，具备发消息与上传文件的权限"></td></tr>
+              <tr><td data-en="Target id" data-zh="目标 id"></td><td data-en="chat_id (oc_…) for a chat; a message id or thread id when replying inside a thread" data-zh="发会话要 chat_id（oc_…）；在话题里回要消息 id 或话题 id"></td></tr>
+              <tr><td data-en="Runtime" data-zh="运行环境"></td><td data-en="Python ≥3.9, stdlib only; ffmpeg/ffprobe only for voice" data-zh="Python ≥3.9，只用标准库；仅在发语音时需要 ffmpeg/ffprobe"></td></tr>
+              <tr><td data-en="Never do this" data-zh="禁止事项"></td><td data-en="Put credentials in the script, a log, or a commit" data-zh="把凭据写进脚本、日志或提交记录"></td></tr>
+            </tbody>
+          </table>
+          <h3 data-en="3.2 Check first" data-zh="3.2 先体检"></h3>
+          <pre><code>python3 scripts/doctor.py --env .env
+# ok   凭据     app_id=cli_aa… / secret 已设置
+# ok   ffmpeg   /usr/bin/ffmpeg
+# ok   token    取到（有效期约 4926 秒）
+# 结论：环境就绪</code></pre>
+        </section>
+
+        <section id="usage">
+          <h2 data-en="4. How to use" data-zh="4. 怎么用"></h2>
+          <p data-en="Positional arguments: file, then chat_id. The script picks the upload endpoint by file type, transcodes voice, enforces both caps, and reads the list back after sending." data-zh="位置参数：文件、chat_id。脚本按文件类型选上传接口、自动转语音、拦体积与时长、发完回读列表核对。"></p>
+          <pre><code># 文件 / 图片 / 语音
+python3 scripts/feishu_send.py ~/report.pdf oc_CHAT_ID --env .env
+python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --as image
+python3 scripts/feishu_send.py ~/voice.mp3 oc_CHAT_ID --env .env --as audio
+
+# 话题内：--thread 自动取话题最新一条当锚点（或用 --reply-to 指定）
+python3 scripts/feishu_send.py ~/clip.mp4 oc_CHAT_ID --env .env --thread omt_THREAD_ID
+
+# 只验证上传、不发消息；只打印请求
+python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --upload-only
+python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
+          <p data-en="Output on success: the message id, the thread id it landed in, and the last three messages in that chat. That last line is the delivery proof — paste it instead of claiming “sent”." data-zh="成功时会打印 message_id、落在哪个话题，以及该会话最近三条消息。最后那行就是送达证据——交付时贴它，而不是写“已发送”。"></p>
+        </section>
+
+        <section id="verify">
+          <h2 data-en="5. Verifying a delivery" data-zh="5. 怎么验证送达"></h2>
+          <pre><code>GET /open-apis/im/v1/messages?container_id_type=chat&amp;container_id=&lt;chat_id&gt;&amp;sort_type=ByCreateTimeDesc&amp;page_size=3
+# 期望：看到刚发的 msg_type（file / image / media）与正确文件名</code></pre>
+          <div class="callout check">
+            <strong data-en="nonsupport is normal" data-zh="看到 nonsupport 不是失败"></strong>
+            <p data-en="The list endpoint does not decode media bodies, so video and image messages show msg_type=nonsupport there. Judge by the message_id the send call returned, plus the third-party-visible content, not by that field." data-zh="列表接口不解析媒体体，所以视频/图片消息在列表里显示 nonsupport。判定标准是发送调用返回的 message_id 与用户侧实际看到的内容，不是这个字段。"></p>
+          </div>
+        </section>
+
+        <section id="broken">
+          <h2 data-en="6. Where it breaks" data-zh="6. 会崩的地方"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Symptom" data-zh="症状"></th><th data-en="Real cause" data-zh="真因"></th><th data-en="Fix" data-zh="修法"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="“I didn&#x27;t get the file”" data-zh="用户说“没收到”"></td><td data-en="Size over 30 MB, or the path is outside what your sender allows" data-zh="超过 30 MB，或路径不在发送方允许的范围内"></td><td data-en="Check size first, then the upload response — not the chat settings" data-zh="先查体积，再查上传返回体，不要从会话设置查起"></td></tr>
+              <tr><td data-en="99992402 every time to the same target" data-zh="同一目标每次都 99992402"></td><td data-en="receive_id_type=thread_id" data-zh="用了 receive_id_type=thread_id"></td><td data-en="Switch to reply + reply_in_thread" data-zh="改成 reply + reply_in_thread"></td></tr>
+              <tr><td data-en="99992402 occasionally" data-zh="偶发 99992402"></td><td data-en="API/SDK side flakiness — content has nothing to do with it" data-zh="接口/SDK 侧抖动，与消息内容无关"></td><td data-en="Retry once via direct REST; do not rewrite the message" data-zh="直连 REST 重发一次；不要改写内容"></td></tr>
+              <tr><td data-en="Voice message rejected with 400" data-zh="发语音回 400"></td><td data-en="file_name is .mp3 while file_type=opus" data-zh="file_type=opus 但文件名是 .mp3"></td><td data-en="Rename to .opus after transcoding" data-zh="转码后把文件名也改成 .opus"></td></tr>
+              <tr><td data-en="A long report arrives as one paragraph" data-zh="长报告变成一大坨"></td><td data-en="Any markdown hint makes the message a post; lists get flattened" data-zh="任意 markdown 痕迹都会转成 post；列表被压平"></td><td data-en="Put the body in a doc, keep the message to three lines" data-zh="正文写文档，消息只留三行"></td></tr>
+              <tr><td data-en="Table shows asterisks" data-zh="表格里出现星号"></td><td data-en="Markdown inside a cell" data-zh="单元格里写了 markdown"></td><td data-en="Strip formatting inside cells" data-zh="去掉格子里的格式标记"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="scope">
+          <h2 data-en="7. Reuse boundaries" data-zh="7. 复用边界"></h2>
+          <div class="callout check">
+            <strong data-en="Good for" data-zh="适合"></strong>
+            <p data-en="Custom apps sending to chats or threads; one-off scripts that must not fail on size, type or thread rules." data-zh="自建应用往会话或话题发消息；一次性脚本，不想再被体积、类型、话题规则绊住。"></p>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Not for" data-zh="不要用于"></strong>
+            <p data-en="Mass messaging without consent; distributing media of other people&#x27;s voices or faces; bypassing tenant policy." data-zh="未经同意的群发；分发他人声音或人脸的媒体；绕过租户策略。"></p>
+          </div>
+          <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
+        </section>
+
+        <p class="footer" data-en="feishu-message-limits · v1.0.0 · MIT" data-zh="feishu-message-limits · v1.0.0 · MIT"></p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const languageButtons = {
+      en: document.getElementById("lang-en"),
+      zh: document.getElementById("lang-zh")
+    };
+
+    function setLanguage(language) {
+      const lang = language === "zh" ? "zh" : "en";
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-en][data-zh]").forEach((node) => {
+        node.textContent = node.dataset[lang];
+      });
+      languageButtons.en.setAttribute("aria-pressed", String(lang === "en"));
+      languageButtons.zh.setAttribute("aria-pressed", String(lang === "zh"));
+    }
+
+    languageButtons.en.addEventListener("click", () => setLanguage("en"));
+    languageButtons.zh.addEventListener("click", () => setLanguage("zh"));
+
+    setLanguage("zh");
+  </script>
+</body>
+</html>

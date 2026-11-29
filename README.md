@@ -8,7 +8,8 @@
 
 | Skill | 做什么 | 版本 | 需要什么 |
 |---|---|---|---|
-| [`voice-clone-offline`](voice-clone-offline/) | 用一段 3.5–4 分钟录音，在纯 CPU 上克隆出可复用的音色，离线出整轨旁白 | 1.2.3 | Linux x86_64、4 核 / 8 GB、约 2 GB 磁盘 |
+| [`voice-clone-offline`](voice-clone-offline/) | 用一段 3.5–4 分钟录音，在纯 CPU 上克隆出可复用的音色，离线出整轨旁白 | 1.3.3 | Linux x86_64、4 核 / 8 GB、约 2 GB 磁盘 |
+| [`feishu-message-limits`](feishu-message-limits/) | 飞书发消息的硬限制（30 MB / 60 秒 / 话题 / 语音格式）与内置拦截的发送脚本 | 1.0.0 | Python ≥3.9，无第三方依赖；发语音需 ffmpeg |
 
 ## 怎么用
 
@@ -30,7 +31,7 @@ cd ~/.hermes/skills/voice-clone-offline && bash install.sh   # 引擎和模型�
 
 `--force` 的原因：这个包会远程下载模型、调用子进程跑引擎，官方安全扫描会判成 high-risk，
 不加 `--force` 会被拦下。不想加就走方式一或方式三（git 拷贝不经过扫描）。
-装完**一定**要进目录跑 `install.sh`，否则只有脚本、没有引擎和模型。
+装完**必须**进目录跑 `install.sh`，否则只有脚本、没有引擎和模型（`feishu-message-limits` 例外：它没有引擎，跑 `scripts/doctor.py` 体检即可）。
 
 **方式三：整仓克隆**（想同时看多个 Skill、或改 `_page/` 生成器）
 
@@ -49,14 +50,15 @@ bash install.sh
 ## 版本
 
 版本跟每个 Skill 目录走（`SKILL.md` frontmatter + `CHANGELOG.md`），仓库本身不打总版本。
-发版 tag 用 `<skill>-vX.Y.Z`，例如 `voice-clone-offline-v1.2.3`。
+发版 tag 用 `<skill>-vX.Y.Z`，例如 `voice-clone-offline-v1.3.3`、`feishu-message-limits-v1.0.0`。
 
-`_page/` 是共享的人读页生成器：改完 `page.json` 跑 `python3 ../_page/build.py page.json --out <skill>.html`，
-版本号会自动从 `SKILL.md` 读进来。
+`_page/` 是共享的生成器，两个产物同源：`build.py` 出人读页 HTML，`md.py` 出 README 正文
+（`python3 ../_page/md.py page.json --lang zh --splice README.md`，只替换标记之间的区块）。
+版本号自动从 `SKILL.md` 读进来。
 
 ## 包里没有什么
 
-没有模型权重（安装器现下）、没有作者本人的录音或音色文件、没有凭据。所有 Skill 在发布前都跑过 `scripts/check_no_private.sh`。
+没有模型权重（安装器现下）、没有作者本人的录音或音色文件、没有凭据、没有聊天 id 或群 id。所有 Skill 在发布前都跑过 `scripts/check_no_private.sh`。
 
 ## 许可
 

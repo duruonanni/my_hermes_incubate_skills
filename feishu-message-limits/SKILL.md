@@ -1,0 +1,99 @@
+---
+name: feishu-message-limits
+description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
+version: 1.0.0
+author: duruo
+x-source: self-built
+license: MIT
+metadata:
+  hermes:
+    triggers: ["飞书发文件", "飞书消息", "文件没收到", "99992402", "234006", "234037", "飞书语音"]
+    tags: [feishu, lark, api, messaging, limits]
+    related_skills: []
+---
+
+# 飞书发消息：硬限制与错误码
+
+飞书 IM API 有一组**不是权限问题**的硬限制。每条都能用错误码或返回体确认，也都对应一个确定的修法。
+本包只做一件事：让你在写发送代码之前就知道会撞到哪面墙。
+
+## When to Use
+
+- 要给飞书发文件、图片、视频、语音，且不确定体积/接口/消息类型怎么选
+- 用户说「没收到」、日志里有 `99992402` / `234006` / `234037` / `230027`
+- 要在话题（thread）里发东西，或要读话题历史消息
+- 想让长文/表格在飞书里正常显示
+
+**不适用**：业务编排、机器人准入策略、卡片交互回调——这些不在本包范围内。
+
+## 0 一条判据
+
+**先查表，再写代码。** 以下每个数字都是接口侧的真实上限；撞上之后的报错普遍指向错误的方向（token、权限、路径），
+按报错字面排查会走很久。
+
+## 1 硬限制表
+
+| 限制 | 表现 | 修法 |
+|---|---|---|
+| 单个文件 ≤ **30 MB** | 上传回 `{"code":234006,"msg":"The file size exceed the max value."}`；经网关时可能只是空响应 + 客户端 `JSONDecodeError` | 压缩、分卷（每卷 <25 MB 留余量）、或改用网盘/共享盘 |
+| 机器人下载用户发来的文件也有上限 | 接口回 `{"code":234037,"msg":"Downloaded file size exceeds limit"}`，而 SDK 侧往往只在 DEBUG 日志留一行 | 让用户走共享盘/网盘，或压缩拆分；先查「文件有没有落地」，别猜「用户没发成功」 |
+| `receive_id_type` 只接受 `open_id` / `user_id` / `union_id` / `email` / `chat_id` | 传 `thread_id` 稳定回 `99992402 field validation failed` | 话题内发消息用 `POST /im/v1/messages/{anchor}/reply` + `reply_in_thread:true` |
+| 读话题消息要 `im:message.group_msg` 权限 | 群话题回 `230027`；DM 话题通常能读 | 发消息时自己缓存锚点 `(chat_id, thread_id)`，别依赖读历史 |
+| 语音必须 `.opus` | `file_name=xxx.mp3` + `file_type=opus` 回 HTTP 400 | 先转码，且**文件名也要是 `.opus`** |
+| 单条语音 ≤ **60 秒** | 超长易被拒或播不全 | 切段，或改发文件 |
+| 图片和文件是两个接口 | 图片走 `/im/v1/images`（`image_type=message`），文件走 `/im/v1/files`；混用拿不到 key | 按类型分派，别用同一个上传函数 |
+| 消息含 markdown 痕迹会被转成 `post` | 单个 `\n` 变软换行、`- ` 列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
+| 表格单元格里不能放 markdown | `**`、反引号、`[]()` 会原样显示或把整行拆坏 | 单元格纯文本；强调写在表格外 |
+| 普通消息表格 ≤4 列才好读 | 手机端横向滚动 | 更多列用 Card JSON 2.0 `table` 组件（上限 50 列） |
+| 话题标题 = 首条消息正文，头像 = 首条发送者 | `GET/PATCH /im/v1/threads/<id>` 返回 `404 page not found`（端点不存在，不是权限） | 没有接口可改；要固定的名字就建独立群，群名可用 `PUT /im/v1/chats/<chat_id>` 修改 |
+
+## 2 用脚本发（不用自己拼 multipart）
+
+```bash
+# 体检：凭据、token、ffmpeg、已知上限
+python3 scripts/doctor.py --env .env
+
+# 发文件 / 图片 / 视频 / 语音（位置参数：文件、chat_id）
+python3 scripts/feishu_send.py ~/a.pdf oc_CHAT_ID --env .env
+python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --env .env --as image
+
+# 发到话题：--thread 自动取话题最新一条作锚点，或用 --reply-to 指定消息
+python3 scripts/feishu_send.py ~/a.mp4 oc_CHAT_ID --env .env --thread omt_THREAD_ID
+
+# 只验证凭据与上传接口，不发消息
+python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --env .env --upload-only
+
+# 只打印将要发的请求
+python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --dry-run
+```
+
+脚本内置三件事：30 MB / 60 秒 / 文件名后缀的拦截，语音自动转 opus，发完回读最近 3 条消息核对 `msg_type`。
+
+## 3 排障决策树
+
+```
+用户说「没收到」
+├─ 是图片？ → 是否走了 /im/v1/images？key 拿到了吗？→ 用 --upload-only 复现在哪一步
+├─ 是语音？ → 文件名 .opus？≤60s？→ 不是就先转码改名
+├─ 是文件？ → 大小？>30MB 就是 234006，分卷
+├─ 在话题里？ → 报 99992402 = 用了 receive_id_type=thread_id，改 reply
+└─ 都不对 → 拉最近消息列表核对 msg_type 与 message_id
+```
+
+**媒体消息在列表里显示 `nonsupport` 是正常的**（列表接口不解析媒体体），不要据此判断失败；
+核对以脚本返回的 `message_id` + 回读结果为准。
+
+## 4 验收：发完自己看一遍
+
+```bash
+# 列表回读（page_size ≤50），看到预期 msg_type 与文件名才算落地
+GET /open-apis/im/v1/messages?container_id_type=chat&container_id=<chat_id>&sort_type=ByCreateTimeDesc&page_size=3
+```
+
+`feishu_send.py` 发完会自动打印这一行；把它贴进交付说明，比「已发送」可信。
+
+## 5 复用边界
+
+- 适合：自建应用（tenant_access_token）往会话/话题发消息；需要一次性处理体积与消息类型选择。
+- 不要用于：他人声音/人脸等生物特征相关的媒体分发；没有用户授权的群发。
+- 凭据只从环境变量或本地 env 文件读，**不要写进脚本、日志、提交记录**。
