@@ -51,6 +51,10 @@ def render(page, lang):
             elif t == "kpi":
                 rows = [[v, f"{pick(lab, lang)}"] for v, _en, lab in b.get("items", [])]
                 parts.append(render_table(["数值", "含义"], rows, lang))
+            elif t in ("ul", "ol"):
+                for i, item in enumerate(b.get("items", []), 1):
+                    bullet = f"{i}." if t == "ol" else "-"
+                    parts.append(f"{bullet} {pick(item, lang)}")
             elif t == "table":
                 parts.append(render_table(b.get("head", []), b.get("rows", []), lang))
             elif t == "callout":

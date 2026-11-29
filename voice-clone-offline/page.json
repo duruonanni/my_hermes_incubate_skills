@@ -889,6 +889,83 @@
           }
         }
       ]
+    },
+    {
+      "id": "lessons",
+      "nav": {
+        "en": "9. Lessons",
+        "zh": "9. 技术要点与坑"
+      },
+      "title": {
+        "en": "9. Lessons and what broke",
+        "zh": "9. 技术要点与踩过的坑"
+      },
+      "blocks": [
+        {
+          "type": "sub",
+          "text": {
+            "en": "9.1 Six things that actually matter",
+            "zh": "9.1 六个技术要点（按重要性排，不是按流程排）"
+          }
+        },
+        {
+          "type": "ol",
+          "items": [
+            {
+              "en": "The reference clip beats the model. Same person, same model, only the reference changed: its spectral centroid went 431 → 536 Hz, and the clone followed 422 → 519 Hz. Spend the time on the reference, not on a bigger model.",
+              "zh": "参考音比模型重要。同一个人、同一个模型，只换参考音：它的谱质心 431→536 Hz，克隆跟着 422→519 Hz。先花时间挑参考音，别急着换模型。"
+            },
+            {
+              "en": "“Sounds like me” is decided in the mid band. 500–2k energy was 5.9% here against 10.1% for the real voice — that is the measurable root of “muffled”. It came back only after a better recording.",
+              "zh": "“像不像”卡在中频。500–2k 占比本机 5.9%、本人 10.1%——这是“闷”的量化根因，只有重录把中频补回来才消失。"
+            },
+            {
+              "en": "One continuous take, plus a word-for-word transcript. A single mismatched character degrades the timbre; recording sentence by sentence “until every one is perfect” made it worse (0.84–0.88).",
+              "zh": "参考音一次念完 + 逐字文本对齐。文本差一个字，音色明显退化；反过来“每句都录到完美”的分句版更差（0.84–0.88）。"
+            },
+            {
+              "en": "Four diffusion steps are enough. 4 steps: RTF 4.18; 10 steps: RTF 7.58. ASR found no difference in the output.",
+              "zh": "扩散步数 4 步就够。4 步 RTF 4.18，10 步 7.58，ASR 复核无差别——多等 1.8 倍时间换不到东西。"
+            },
+            {
+              "en": "Do not use speed to match the speaker's pace. 1.11 lined the duration up (5.40 → 4.74 s) but pushed the centroid down 2057 → 1884 Hz and sounded duller. Pinned at 1.0.",
+              "zh": "不要拿 speed 去对齐语速。1.11 让时长对上了（5.40→4.74 秒），但谱质心 2057→1884 Hz，听着更闷。锁在 1.0。"
+            },
+            {
+              "en": "The post chain is a fixed recipe: highpass 75 Hz → 180 Hz −1.5 dB → 3 kHz +1.2 dB, then loudnorm twice to −16 LUFS / −1.5 dBFS. One pass on a short track lands off target.",
+              "zh": "后期是固定配方：highpass 75 Hz → 180 Hz −1.5 dB → 3 kHz +1.2 dB，然后两遍 loudnorm 到 −16 LUFS / −1.5 dBFS。短轨单遍 loudnorm 收不准。"
+            }
+          ]
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "9.2 Four dead ends I walked into",
+            "zh": "9.2 走过的四条弯路"
+          }
+        },
+        {
+          "type": "ul",
+          "items": [
+            {
+              "en": "Recording sentence by sentence, three takes each, chasing a perfect read. The result was broken prosody and a lower score. One continuous take beat it.",
+              "zh": "分句录、每句三遍求“完美”：语气断裂，分数反而更低。一次念完的长录音赢了。"
+            },
+            {
+              "en": "Expecting fine-tuning to fix “not close enough”. Three generations, two days and a rented GPU later, zero-shot was still the better one — and when the corpus itself is synthetic, fine-tuning welds the ceiling shut.",
+              "zh": "指望微调解决“不够像”：训了三代、花了两天和一张租来的卡，最后还是零样本更好；而且语料本身是合成音时，微调只会把上限焊死。"
+            },
+            {
+              "en": "Using EQ to rescue a muffled recording. The 500-2k loss came from recording too close (proximity effect, centroid 536 → 370 Hz); EQ cannot put it back. Move 5 cm away and record again.",
+              "zh": "想用 EQ 救“闷”：中频是被近场效应压掉的（质心 536→370 Hz），EQ 补不回来。退后 5 厘米重录才是解法。"
+            },
+            {
+              "en": "Using speed to chase the speaker's pace — the numbers looked better and the ear rejected it (see 9.1).",
+              "zh": "用 speed 追真人语速：数字变好看了，听感被本人当场否掉（见 9.1）。"
+            }
+          ]
+        }
+      ]
     }
   ],
   "version_from": "SKILL.md"
