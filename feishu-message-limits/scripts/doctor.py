@@ -79,7 +79,7 @@ def main():
     print("\n已知硬限制（脚本已内置拦截）：")
     for line in ("图片 ≤10 MB；文件 ≤30 MB（超了 234006）",
                  "语音 file_name 必须 .opus、file_type=opus；msg_type 用 audio 不是 media",
-                 "官方没有「语音 ≤60 秒」限制：60 秒是脚本自设上限（--max-audio-sec）",
+                 "IM 不限制语音时长（实测 74.6s 可发）：60 秒只是脚本 UX 默认值（--max-audio-sec）",
                  "receive_id_type 不接受 thread_id（99992402）→ 话题内只能 reply + reply_in_thread",
                  "群话题读消息要 im:message.group_msg；自建应用常拿不到（230027）"):
         print("  •", line)

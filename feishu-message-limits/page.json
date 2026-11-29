@@ -239,16 +239,16 @@
             ],
             [
               {
-                "en": "语音时长：本项目自设 60 秒",
-                "zh": "语音时长：本项目自设 60 秒"
+                "en": "Voice length: no platform limit; script defaults to 60 s",
+                "zh": "语音时长：平台没有限制，脚本默认 60 秒"
               },
               {
-                "en": "Official IM docs do not state a voice-length limit; 60 s is this script's own cap",
-                "zh": "官方 IM 文档没有语音时长限制；60 秒是本脚本自设上限"
+                "en": "Re-checked 2026-11-29: the upload / send / message-content docs state no voice length cap, and a 74.6 s voice message went through (bubble shows 1:14, body duration:74626). The familiar 60 s comes from the speech-to-text file_recognize API (\"less than 60s\"), which is ASR, not IM",
+                "zh": "2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 duration:74626）。常见的「60 秒」出自语音识别 file_recognize 的「less than 60s」，那是 ASR 不是 IM"
               },
               {
-                "en": "Tune with --max-audio-sec, or split / send as file",
-                "zh": "用 --max-audio-sec 调，或切段/改发文件"
+                "en": "60 s is the script's UX default; raise it with --max-audio-sec, or send long audio as a file",
+                "zh": "60 秒是脚本的 UX 默认值，--max-audio-sec 可调；长内容建议发文件"
               }
             ],
             [
