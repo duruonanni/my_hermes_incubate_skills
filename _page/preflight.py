@@ -9,7 +9,8 @@
   1 README 存在，且写明「包里没有什么」
   2 版本一致：SKILL.md frontmatter = CHANGELOG 首条 = 页面 vX.Y.Z
   3 文档里不出现相对路径示例（--audio/--prompt/--script/--text-file/--out 带 / 却不以 ~ 或 / 开头）
-  4 文档提到的每个 --flag 在脚本里真的存在
+  4 文档里「本包脚本」命令行（python3 scripts/*.py、bash install.sh）的每个 --flag 在脚本里真的存在；
+    外部 CLI（hermes/git/ffmpeg）的 flag 不查，否则 --yes/--force 会误报
   5 shell 里不用 dirname "$0"（cd 之后失效），必须 BASH_SOURCE
   6 下载不直接写最终文件名（要 .part + 改名）
   7 loudnorm 有两遍（脚本里出现 print_format=json）
@@ -87,10 +88,21 @@ def main():
                 rel.append(f"{fname}: {val}")
     check("文档示例不含相对路径", not rel, "; ".join(sorted(set(rel))[:4]))
 
-    # 4 文档提到的 flag 必须存在于脚本
+    # 4 文档提到的 flag 必须存在于脚本（只看本包脚本的命令行，外部 CLI 的 flag 不算）
+    def our_flags(text):
+        joined = re.sub(r"\\\s*\n", " ", text)          # 续行合并成一条命令
+        found = set()
+        for line in joined.splitlines():
+            s = line.strip()
+            if s.startswith("#"):
+                continue
+            if re.search(r"\b(python3?|bash|sh)\b[^\n]*(scripts/|install\.sh)", s):
+                found |= set(re.findall(r"--([a-z][a-z0-9-]{2,})", s))
+        return found
+
     doc_flags = set()
     for text in (skill_md, readme):
-        doc_flags |= set(re.findall(r"--([a-z][a-z0-9-]{2,})", text))
+        doc_flags |= our_flags(text)
     code_flags = set()
     for text in list(scripts.values()) + [install_sh]:
         code_flags |= set(re.findall(r"--([a-z][a-z0-9-]{2,})", text))

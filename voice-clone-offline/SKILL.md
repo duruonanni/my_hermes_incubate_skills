@@ -1,7 +1,7 @@
 ---
 name: voice-clone-offline
 description: Use when 要用某人的真声做纯离线配音（零样本音色克隆，CPU 可跑）。录音协议、建音色、出片、判据与坑。
-version: 1.3.0
+version: 1.3.1
 author: Duruo
 license: MIT
 metadata:

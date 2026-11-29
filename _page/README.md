@@ -21,6 +21,19 @@ python3 ../_page/build.py page.json --out <skill>.html
 
 样式与生成器全仓库只有一份，放在根目录 `_page/`；不要复制进各个 skill。
 
+## README 也由 page.json 生成（别写两遍）
+
+`README.md` 里放一对标记，区块由 `md.py` 从同一份 `page.json` 生成：
+
+```bash
+cd <repo>/<skill>
+python3 ../_page/md.py page.json --lang zh --splice README.md     # 只替换标记之间
+python3 ../_page/md.py page.json --lang en --out README.en.md     # 需要英文版时
+```
+
+标记之外的安装命令、包内容、许可是手写区，随便改；标记之内改 `page.json` 重跑，别手改——
+否则就是两份真值，HTML 和 README 迟早说不一样的话。
+
 ## page.json 结构
 
 | 键 | 说明 |

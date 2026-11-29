@@ -494,7 +494,7 @@
         {
           "type": "code",
           "lang": "bash",
-          "text": "# 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)\nbash install.sh\n\n# 2. Environment check — rerun any time, exits 1 if something is missing\npython3 scripts/doctor.py --fix\n\n# 3. Split the long take, export ONE slice, then build the voice from it\npython3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --ref 7 --ref-name zh\n#   -> refs/ref_zh.wav; with --asr you also get refs/ref_zh.asr-draft.txt (a draft, not the final text)\n#   hand-write or fix the draft, then save it as refs/ref_zh.txt -- that is what step 3 reads\npython3 scripts/make_prompt.py \\\n  --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt \\\n  --out ~/voice-clone/prompts/my-voice.gguf --name my-voice\n\n# 4. Smoke test: one sentence\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n\n# 5. Full episode: script -> track + SRT + timeline\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \\\n  --script script.md --out ep01\n#   outputs land in ~/voice-clone/out/rounds/ep01/\n\n# 6. Measure before you trust it\npython3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav"
+          "text": "# 1. Engine + model + frontend  (~2 GB; install.sh runs doctor at the end)\nbash install.sh\n\n# 2. Environment check — rerun any time, exits 1 if something is missing\npython3 scripts/doctor.py --fix\n\n# 3. Split the long take, export ONE slice, then build the voice from it\npython3 scripts/segment_reference.py ~/voice-clone/recording/take.wav ~/voice-clone/work --ref 7 --ref-name zh\n#   -> refs/ref_zh.wav; with --asr you also get refs/ref_zh.asr-draft.txt (a draft, not the final text)\n#   hand-write or fix the draft, then save it as refs/ref_zh.txt -- that is what step 3 reads\npython3 scripts/make_prompt.py \\\n  --audio ~/voice-clone/work/refs/ref_zh.wav \\\n  --text-file ~/voice-clone/work/refs/ref_zh.txt \\\n  --out ~/voice-clone/prompts/my-voice.gguf --name my-voice\n\n# 4. Smoke test: one sentence\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --text \"先试一句，听听像不像。\" --out smoke\n\n# 5. Full episode: script -> track + SRT + timeline\npython3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \\\n  --script script.md --out ep01\n#   outputs land in ~/voice-clone/out/rounds/ep01/\n#   只在英文长稿、或混读句崩了要排查时才加 --prompt-en <英文音色>；日常只用一个参考音\n\n# 6. Measure before you trust it\npython3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav"
         },
         {
           "type": "p",
@@ -682,8 +682,8 @@
                 "zh": "同一句里切语种，英文词后面那个词被吞"
               },
               {
-                "en": "switch reference per sentence: add --prompt-en for lines with Latin letters",
-                "zh": "按句换参考音：含拉丁字母的句子加 --prompt-en"
+                "en": "Fix the reference before switching: use --prompt-en only to diagnose a broken mixed sentence; keep one reference day to day",
+                "zh": "切参考音前先修参考音：混读句崩时才临时开 --prompt-en 定位，定位完修参考音，日常只用单一参考音"
               }
             ],
             [
@@ -879,13 +879,6 @@
           "text": {
             "en": "This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds.",
             "zh": "这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"
-          }
-        },
-        {
-          "type": "p",
-          "text": {
-            "en": "No audio ships with this pack: no recording, no voice prompt, no sample. The author's own voice is deliberately not published.",
-            "zh": "包里不带任何音频：没有录音、没有音色 prompt、没有试听。作者本人的声音刻意不公开。"
           }
         }
       ]

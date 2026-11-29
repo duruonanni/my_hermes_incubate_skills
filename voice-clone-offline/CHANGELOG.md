@@ -2,6 +2,11 @@
 
 版本号只跟这个 Skill 包（SKILL.md / 脚本 / 人读页）走，不跟模型或引擎版本。
 
+## 1.3.1 — 2026-11-28
+
+- `README.md` 改为由 `page.json` 生成（`_page/md.py --splice`），内容与人读页同源，不再两份真值；手写区（安装命令、包里有什么、许可）保留在标记之外。
+- 「怎么用」第 5 步的 `--prompt-en` 标为可选：只有英文长稿或排查混读句时才加，和 `docs/voice-profile.md` 的口径一致。
+
 ## 1.3.0 — 2026-11-28
 
 - 新增 `docs/voice-profile.md`：怎么把一个音色固定成可复现的 profile（prompt / speed / steps / 后期链各管什么，为什么 `speed` 不能拿来对齐时长，盲听验收的三个数）。
