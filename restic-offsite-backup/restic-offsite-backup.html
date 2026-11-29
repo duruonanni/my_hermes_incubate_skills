@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>每日异地备份：restic + rclone</title>
+  <style>
+
+    :root {
+      --bg: #f6f7f9;
+      --paper: #ffffff;
+      --text: #1f2933;
+      --muted: #5c6672;
+      --line: #d9dee5;
+      --accent: #c80000;
+      --accent-soft: #fff0f0;
+      --ink: #121820;
+      --code: #f1f3f5;
+      --ok: #166534;
+      --warn: #9a3412;
+      --shadow: 0 16px 45px rgba(18, 24, 32, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Arial, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.62;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 24px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .language-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(18, 24, 32, 0.06);
+    }
+
+    .language-switch button {
+      min-width: 76px;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .language-switch button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.8fr);
+      gap: 28px;
+      align-items: end;
+      padding: 24px 0 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--ink);
+      font-size: clamp(32px, 4.4vw, 52px);
+      line-height: 1.14;
+      letter-spacing: 0;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .lead {
+      max-width: 780px;
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .meta,
+    nav,
+    section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .meta { padding: 18px; }
+    .meta h2 { margin-top: 0; font-size: 16px; }
+
+    .meta dl {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px 12px;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .meta dt { color: var(--muted); }
+    .meta dd { margin: 0; color: var(--ink); font-weight: 700; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      margin-top: 28px;
+    }
+
+    nav {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      padding: 16px;
+    }
+
+    nav h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 0;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    main { min-width: 0; }
+
+    section {
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--ink);
+      font-size: 25px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      color: var(--ink);
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 10px 0 0; padding-left: 22px; }
+    li { margin: 6px 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 14px 16px;
+      margin: 18px 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .check { border-left-color: var(--ok); background: #f0fdf4; }
+    .warn { border-left-color: var(--warn); background: #fff7ed; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f8fafc; color: var(--ink); }
+
+    code {
+      background: var(--code);
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+    }
+
+    pre {
+      overflow: auto;
+      background: #111827;
+      color: #f9fafb;
+      border-radius: 8px;
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    pre code { background: transparent; padding: 0; color: inherit; }
+
+    .footer {
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .layout { grid-template-columns: 1fr; }
+      nav { position: static; }
+      .grid { grid-template-columns: 1fr; }
+      .topbar { justify-content: flex-start; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .shell { max-width: none; padding: 0; }
+      .topbar, nav { display: none; }
+      .hero, .layout { display: block; }
+      section, .meta { box-shadow: none; break-inside: avoid; }
+    }
+
+    /* 本项目补充：数字卡与内嵌试听 */
+    audio { width: 100%; margin-top: 10px; }
+    .kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0 6px; }
+    .kpi div { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: #fbfcfd; }
+    .kpi strong { display: block; font-size: 22px; color: var(--ink); line-height: 1.2; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    td.code code { white-space: nowrap; }
+    /* 两列表：标签列定宽，避免「读什么字」被挤成竖排 */
+    table.two th:first-child, table.two td:first-child { width: 22%; }
+    @media (max-width: 900px) { .kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar" aria-label="Language selector">
+      <div class="language-switch">
+        <button id="lang-en" type="button" aria-pressed="false">EN</button>
+        <button id="lang-zh" type="button" aria-pressed="true">中文</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow" data-en="Backup / Disaster recovery" data-zh="Backup / Disaster recovery"></p>
+        <h1 data-en="每日异地备份：restic + rclone" data-zh="每日异地备份：restic + rclone"></h1>
+        <p class="lead" data-en="Daily incremental backup of a Linux box to any drive rclone can reach — with scoped retention, failure alerts, and a page that says what actually changed yesterday." data-zh="给一台 Linux 机器做每日异地增量备份：限定范围的保留策略、失败告警，以及一页「昨天到底备份了什么」。"></p>
+      </div>
+      <aside class="meta" aria-label="Skill profile">
+        <h2 data-en="Contents" data-zh="目录"></h2>
+        <dl>
+          <dt data-en="Hard rules" data-zh="硬约束"></dt>
+          <dd data-en="4 条" data-zh="4 条"></dd>
+          <dt data-en="Backends" data-zh="云盘后端"></dt>
+          <dd data-en="9" data-zh="9"></dd>
+          <dt data-en="Ledger files" data-zh="台账产物"></dt>
+          <dd data-en="3 个" data-zh="3 个"></dd>
+          <dt data-en="Version" data-zh="版本"></dt>
+          <dd data-en="1.0.0" data-zh="1.0.0"></dd>
+        </dl>
+      </aside>
+    </header>
+
+    <div class="layout">
+      <nav aria-label="Table of contents">
+        <h2 data-en="Backup" data-zh="异地备份"></h2>
+        <a href="#what" data-en="1. What it does" data-zh="1. 它做什么"></a>
+        <a href="#pipeline" data-en="2. How it works" data-zh="2. 怎么工作"></a>
+        <a href="#backends" data-en="3. Backends" data-zh="3. 网盘后端"></a>
+        <a href="#rules" data-en="4. The four hard rules" data-zh="4. 四条硬约束"></a>
+        <a href="#prepare" data-en="5. Before you start" data-zh="5. 开工前准备"></a>
+        <a href="#usage" data-en="6. How to use" data-zh="6. 怎么用"></a>
+        <a href="#verify" data-en="7. Is it really working" data-zh="7. 怎么判断它真的在工作"></a>
+        <a href="#broken" data-en="8. Where it breaks" data-zh="8. 会崩的地方"></a>
+        <a href="#compare" data-en="9. Versus alternatives" data-zh="9. 和同类方案比"></a>
+        <a href="#scope" data-en="10. Reuse boundaries" data-zh="10. 复用边界"></a>
+      </nav>
+
+      <main>
+        <section id="what">
+          <h2 data-en="1. What it does" data-zh="1. 它做什么"></h2>
+          <p data-en="One script, one timer, one ledger page. Sources are mirrored into a fixed staging path (SQLite databases get a consistent .backup copy first), then restic uploads only changed blocks to a drive rclone can reach. Retention runs nightly inside this job&#x27;s tag and host only, the ledger compares against the snapshot this job recorded last time, and a failure runs your notify command." data-zh="一个备份脚本、一个定时器、一页台账。源目录先镜像到固定暂存路径（SQLite 先用 .backup 做一致性副本），再由 restic 只上传变化的数据块到 rclone 能到的任何网盘。保留策略只在本任务的 tag 与主机范围内生效，台账拿「这个任务上一次记的快照」做对比，失败时执行你自己的告警命令。"></p>
+          <div class="kpi">
+            <div><strong>4</strong><span data-en="hard rules that silently break backups" data-zh="条会让备份静默失灵的硬约束"></span></div>
+            <div><strong>9</strong><span data-en="drive backends in the matrix" data-zh="种云盘后端（含本地盘）"></span></div>
+            <div><strong>3</strong><span data-en="files in the ledger output" data-zh="个台账产物（html / md / json）"></span></div>
+            <div><strong>0</strong><span data-en="third-party python deps" data-zh="第三方 Python 依赖"></span></div>
+          </div>
+          <div class="callout warn">
+            <strong data-en="No errors is not the same as running" data-zh="备份没报错，不等于备份在跑"></strong>
+            <p data-en="This package exists because our own backup chain stopped silently for two months while the timer stayed enabled and every log said it started. The only trustworthy signal is the timestamp of the last &quot;backup finished&quot; line." data-zh="这个包之所以存在，是因为我们自己那套曾经静默停了两个月：定时器一直是 enabled，日志每天都有「开始」，而备份链早就断了。唯一可信的信号是最后一行「备份完成」的时间戳。"></p>
+          </div>
+        </section>
+
+        <section id="pipeline">
+          <h2 data-en="2. How it works" data-zh="2. 怎么工作"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Component" data-zh="组件"></th><th data-en="Role" data-zh="作用"></th><th data-en="License" data-zh="许可"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="restic ≥ 0.16" data-zh="restic ≥ 0.16"></td><td data-en="内容去重、加密、快照与保留策略" data-zh="内容去重、加密、快照与保留策略"></td><td data-en="BSD-2-Clause" data-zh="BSD-2-Clause"></td></tr>
+              <tr><td data-en="rclone ≥ 1.65" data-zh="rclone ≥ 1.65"></td><td data-en="把云盘变成 restic 的后端" data-zh="把云盘变成 restic 的后端"></td><td data-en="MIT" data-zh="MIT"></td></tr>
+              <tr><td data-en="rsync" data-zh="rsync"></td><td data-en="暂存镜像：多源合并、排除项" data-zh="暂存镜像：多源合并、排除项"></td><td data-en="GPL-3.0" data-zh="GPL-3.0"></td></tr>
+              <tr><td data-en="sqlite3" data-zh="sqlite3"></td><td data-en="数据库一致性副本（可选）" data-zh="数据库一致性副本（可选）"></td><td data-en="Public domain" data-zh="Public domain"></td></tr>
+              <tr><td data-en="systemd --user" data-zh="systemd --user"></td><td data-en="每日触发、失败重试、超时" data-zh="每日触发、失败重试、超时"></td><td data-en="LGPL-2.1+" data-zh="LGPL-2.1+"></td></tr>
+              <tr><td data-en="ledger.py（本包）" data-zh="ledger.py（本包）"></td><td data-en="对比上一份快照，生成台账" data-zh="对比上一份快照，生成台账"></td><td data-en="MIT" data-zh="MIT"></td></tr>
+            </tbody>
+          </table>
+          <pre><code>sources ──rsync──▶ ~/.offsite-backup/current/&lt;name&gt;-&lt;hash&gt;
+                        │  sqlite3 .backup → current/db/
+                        ▼
+   restic backup --tag &lt;job&gt; --host &lt;host&gt;   (dedupe, changed blocks only)
+                        ▼
+   restic forget --host/--tag … --group-by &#x27;&#x27; --prune
+                        ▼
+   ledger.py ──▶ index.html / 备份台账.md / ledger.json
+                        ▼
+                 rclone copy (optional)</code></pre>
+          <p data-en="Die staging step does three things: several sources become one snapshot, databases get a consistent copy, and excludes live in one place. Each source gets its own stable directory name, and the staging tree is rebuilt every run so a source you removed from the config stops appearing in new snapshots." data-zh="暂存这一步解决三件事：多个源合并成一份快照、数据库先做一致性副本、排除项只维护一处。每个源在暂存区有自己稳定的一层目录，且每轮整棵重建 —— 从配置里移除的源不会继续出现在新快照里。"></p>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Edge case" data-zh="边界"></th><th data-en="What the package does" data-zh="本包怎么处理"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="数据库正在被写" data-zh="数据库正在被写"></td><td data-en="用 sqlite3 .backup 生成副本；原库与 -wal/-shm 排除在 rsync 之外" data-zh="用 sqlite3 .backup 生成副本；原库与 -wal/-shm 排除在 rsync 之外"></td></tr>
+              <tr><td data-en="任一配置的库缺失或备份失败" data-zh="任一配置的库缺失或备份失败"></td><td data-en="本轮中止并告警，不拿上一轮的旧副本冒充成功" data-zh="本轮中止并告警，不拿上一轮的旧副本冒充成功"></td></tr>
+              <tr><td data-en="日志/上传中的临时文件" data-zh="日志/上传中的临时文件"></td><td data-en="rsync 不做应用级一致性，这类目录要写进 BACKUP_EXCLUDES" data-zh="rsync 不做应用级一致性，这类目录要写进 BACKUP_EXCLUDES"></td></tr>
+              <tr><td data-en="源里删掉的文件" data-zh="源里删掉的文件"></td><td data-en="rsync --delete 让它在下一轮从快照消失；误删靠历史快照恢复" data-zh="rsync --delete 让它在下一轮从快照消失；误删靠历史快照恢复"></td></tr>
+              <tr><td data-en="同大小且 mtime 未变的内容改动" data-zh="同大小且 mtime 未变的内容改动"></td><td data-en="台账识别不到（快照本身是完整的，只是这一栏漏报）" data-zh="台账识别不到（快照本身是完整的，只是这一栏漏报）"></td></tr>
+              <tr><td data-en="STAGE_MODE=direct" data-zh="STAGE_MODE=direct"></td><td data-en="只允许一个源、不能配数据库、BACKUP_EXCLUDES 不生效" data-zh="只允许一个源、不能配数据库、BACKUP_EXCLUDES 不生效"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="backends">
+          <h2 data-en="3. Backends" data-zh="3. 网盘后端"></h2>
+          <p data-en="BACKUP_REPO is always rclone:&lt;remote&gt;:&lt;path&gt;. Switching providers means editing that one line plus rclone config. &quot;Tested&quot; = actually uploaded from this machine; &quot;configurable&quot; = the backend exists and its options read fine, but no real upload was attempted." data-zh="BACKUP_REPO 统一写 rclone:&lt;remote&gt;:&lt;路径&gt;，换网盘只改这一行 + rclone config。「实测」= 本机真跑过上传；「可配」= 后端存在、参数可读，但没做真实上传测试。"></p>
+          <table>
+            <thead>
+              <tr><th data-en="Drive" data-zh="网盘"></th><th data-en="Backend" data-zh="后端"></th><th data-en="You need" data-zh="要准备什么"></th><th data-en="Status" data-zh="状态"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="OneDrive" data-zh="OneDrive"></td><td data-en="onedrive" data-zh="onedrive"></td><td data-en="浏览器授权一次；无头机器要手工搬回调 URL（个人版长期跑过）" data-zh="浏览器授权一次；无头机器要手工搬回调 URL（个人版长期跑过）"></td><td data-en="实测（个人版）" data-zh="实测（个人版）"></td></tr>
+              <tr><td data-en="Google Drive" data-zh="Google Drive"></td><td data-en="drive" data-zh="drive"></td><td data-en="建议自建 OAuth client_id：rclone 帮助文本写明共享 client_id 2026 年内停用" data-zh="建议自建 OAuth client_id：rclone 帮助文本写明共享 client_id 2026 年内停用"></td><td data-en="可配" data-zh="可配"></td></tr>
+              <tr><td data-en="iCloud Drive" data-zh="iCloud Drive"></td><td data-en="iclouddrive (service=drive)" data-zh="iclouddrive (service=drive)"></td><td data-en="普通 Apple ID 密码 + 2FA（rclone 明确不接受 App 专用密码）；令牌 30 天过期；Tier 4 实验性" data-zh="普通 Apple ID 密码 + 2FA（rclone 明确不接受 App 专用密码）；令牌 30 天过期；Tier 4 实验性"></td><td data-en="可配，未实测" data-zh="可配，未实测"></td></tr>
+              <tr><td data-en="iCloud Photos" data-zh="iCloud Photos"></td><td data-en="iclouddrive (service=photos)" data-zh="iclouddrive (service=photos)"></td><td data-en="同上；照片库不是备份仓库" data-zh="同上；照片库不是备份仓库"></td><td data-en="可配，未实测" data-zh="可配，未实测"></td></tr>
+              <tr><td data-en="Dropbox" data-zh="Dropbox"></td><td data-en="dropbox" data-zh="dropbox"></td><td data-en="浏览器授权" data-zh="浏览器授权"></td><td data-en="可配" data-zh="可配"></td></tr>
+              <tr><td data-en="S3 / 兼容（B2、Wasabi、R2、MinIO…）" data-zh="S3 / 兼容（B2、Wasabi、R2、MinIO…）"></td><td data-en="s3 / b2" data-zh="s3 / b2"></td><td data-en="access key + secret + region/endpoint" data-zh="access key + secret + region/endpoint"></td><td data-en="可配" data-zh="可配"></td></tr>
+              <tr><td data-en="WebDAV / Nextcloud / 群晖" data-zh="WebDAV / Nextcloud / 群晖"></td><td data-en="webdav" data-zh="webdav"></td><td data-en="地址 + 账号" data-zh="地址 + 账号"></td><td data-en="可配" data-zh="可配"></td></tr>
+              <tr><td data-en="SMB / NAS 共享" data-zh="SMB / NAS 共享"></td><td data-en="smb" data-zh="smb"></td><td data-en="地址 + 账号 + 域" data-zh="地址 + 账号 + 域"></td><td data-en="可配" data-zh="可配"></td></tr>
+              <tr><td data-en="本地移动硬盘" data-zh="本地移动硬盘"></td><td data-en="直接写路径" data-zh="直接写路径"></td><td data-en="无；但这不算异地" data-zh="无；但这不算异地"></td><td data-en="实测" data-zh="实测"></td></tr>
+            </tbody>
+          </table>
+          <div class="callout">
+            <strong data-en="iCloud takes your real password, and is labelled experimental" data-zh="iCloud 要真实密码，官方标为实验性"></strong>
+            <p data-en="Apple&#x27;s service rejects app-specific passwords: rclone needs the regular Apple ID password plus 2FA, and the trust token expires after 30 days. rclone marks the backend Tier 4 (experimental). We also suspect the client-sync semantics fit restic&#x27;s write-then-read-back pattern poorly, but we have not tested it on a real Apple account — treat it as a second copy at best." data-zh="苹果不接受 App 专用密码：rclone 要普通 Apple ID 密码 + 2FA，信任令牌 30 天过期，官方把这个后端标成 Tier 4（实验性）。我们还怀疑它的客户端同步语义不太适合 restic「写完马上读回」的用法 —— 但没在真实 Apple 账号上验证过，最多当第二份副本用。"></p>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Always two copies" data-zh="至少两份"></strong>
+            <p data-en="One cloud account can be locked or run out of quota, and then the backup is gone with the data. Keep a second destination: a local disk, or a different provider." data-zh="一个云盘账号被封或欠费，备份就和数据一起没了。留第二个目标：本地硬盘，或另一家云。"></p>
+          </div>
+        </section>
+
+        <section id="rules">
+          <h2 data-en="4. The four hard rules" data-zh="4. 四条硬约束"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Rule" data-zh="约束"></th><th data-en="Why it bites" data-zh="为什么坑"></th><th data-en="What this package does" data-zh="本包怎么做"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Timeout &gt; 1.5–2× real duration" data-zh="Timeout &gt; 1.5–2× real duration"></td><td data-en="超时到点 systemd 直接杀进程，留下仓库锁，下一轮再失败；告警逻辑没机会跑" data-zh="超时到点 systemd 直接杀进程，留下仓库锁，下一轮再失败；告警逻辑没机会跑"></td><td data-en="单元给 4 小时；doctor 用 systemctl show 读生效值，和实测耗时对一遍" data-zh="单元给 4 小时；doctor 用 systemctl show 读生效值，和实测耗时对一遍"></td></tr>
+              <tr><td data-en="forget 带 --group-by &#x27;&#x27;，并限定 host/tag" data-zh="forget 带 --group-by &#x27;&#x27;，并限定 host/tag"></td><td data-en="默认按 host+paths 分组 → 一份都不删；不带范围会波及同仓库别的任务" data-zh="默认按 host+paths 分组 → 一份都不删；不带范围会波及同仓库别的任务"></td><td data-en="备份与 forget 用同一组 --tag/--host，再在范围内 --group-by &#x27;&#x27;" data-zh="备份与 forget 用同一组 --tag/--host，再在范围内 --group-by &#x27;&#x27;"></td></tr>
+              <tr><td data-en="快照路径固定" data-zh="快照路径固定"></td><td data-en="路径带时间戳 → 每次都找不到父快照 → 每次全量重读" data-zh="路径带时间戳 → 每次都找不到父快照 → 每次全量重读"></td><td data-en="固定 ~/.offsite-backup/current，每源一层 &lt;名字&gt;-&lt;哈希&gt;" data-zh="固定 ~/.offsite-backup/current，每源一层 &lt;名字&gt;-&lt;哈希&gt;"></td></tr>
+              <tr><td data-en="401 不等于仓库坏了" data-zh="401 不等于仓库坏了"></td><td data-en="restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库" data-zh="restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库"></td><td data-en="文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone" data-zh="文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone"></td></tr>
+            </tbody>
+          </table>
+          <pre><code># 判断保留策略有没有生效：keep 的行数等于范围内的快照数，就是没删
+restic -r &lt;repo&gt; --password-file &lt;pass&gt; forget --keep-daily 14 --group-by &#x27;&#x27; --dry-run | grep -c &#x27;^keep &#x27;
+
+# 慢先量吞吐，别先加超时（35 秒够看数量级）
+timeout 35 rclone copyto ~/.offsite-backup/probe.bin &lt;remote&gt;:speedtest.bin --stats=10s -v</code></pre>
+          <div class="callout warn">
+            <strong data-en="Numbers that only hold for the author&#x27;s box" data-zh="这些数字只代表作者那台机器"></strong>
+            <p data-en="636 MiB through a proxy took 1h37m once; a wrong proxy node gave 35 KB/s vs 1.4 MB/s. Those are single-machine observations, kept here because the orders of magnitude are what matter. Measure your own before sizing timeouts." data-zh="636 MiB 经代理上传过一次 1 小时 37 分；代理节点选错时 35 KB/s 对 1.4 MB/s。这些是单机观测，留在这里是因为数量级有意义 —— 定超时前先量你自己那份。"></p>
+          </div>
+        </section>
+
+        <section id="prepare">
+          <h2 data-en="5. Before you start" data-zh="5. 开工前准备"></h2>
+          <h3 data-en="5.1 What you need" data-zh="5.1 要什么"></h3>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Item" data-zh="项"></th><th data-en="Requirement" data-zh="要求"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="Machine" data-zh="机器"></td><td data-en="Linux + systemd --user (no systemd? call the same script from cron)" data-zh="Linux + systemd --user（没有 systemd 就用 cron 调同一个脚本）"></td></tr>
+              <tr><td data-en="Commands" data-zh="命令"></td><td data-en="restic, rclone, rsync on PATH; sqlite3 only for .db; without flock there is no run lock" data-zh="restic、rclone、rsync 在 PATH；备份 .db 才需要 sqlite3；缺 flock 会失去互斥保护"></td></tr>
+              <tr><td data-en="Cloud remote" data-zh="云盘 remote"></td><td data-en="One remote from rclone config, named exactly as in BACKUP_REPO" data-zh="rclone config 建一个 remote，名字与 BACKUP_REPO 里的一致"></td></tr>
+              <tr><td data-en="Repo password" data-zh="仓库密码"></td><td data-en="generated by install.sh, mode 600; lose it and the repo is unreadable forever" data-zh="install.sh 生成（600），丢了仓库永久打不开，另存一份到密码管理器"></td></tr>
+              <tr><td data-en="Disk" data-zh="磁盘"></td><td data-en="STAGE_MODE=copy needs another copy of the source size" data-zh="STAGE_MODE=copy 会多占一份和源同量级的空间"></td></tr>
+              <tr><td data-en="Never" data-zh="禁止"></td><td data-en="Putting the password in a script, an argv, or a commit" data-zh="把密码写进脚本、命令行参数或提交记录"></td></tr>
+            </tbody>
+          </table>
+          <h3 data-en="5.2 Install, then configure" data-zh="5.2 先装，再改配置"></h3>
+          <pre><code>bash install.sh                 # 检查依赖 + 生成配置/密码/单元（不需要 root）
+$EDITOR ~/.config/offsite-backup/backup.conf
+python3 scripts/doctor.py       # 配置改完再体检：此时应该 0 缺口</code></pre>
+          <h3 data-en="5.3 Initialize the repo exactly once" data-zh="5.3 仓库只 init 一次"></h3>
+          <pre><code>rclone config                    # 建 remote，例如 onedrive
+restic -r &quot;rclone:myremote:backup&quot; \
+  --password-file ~/.config/offsite-backup/restic-password init</code></pre>
+        </section>
+
+        <section id="usage">
+          <h2 data-en="6. How to use" data-zh="6. 怎么用"></h2>
+          <p data-en="Dry-run prints what would be staged and which retention applies, and writes nothing. Only after that succeeds should the timer be enabled." data-zh="dry-run 只打印会暂存什么、保留策略是什么，不写任何东西。它通过之后再启用定时器。"></p>
+          <pre><code>bash scripts/backup.sh --dry-run
+bash scripts/backup.sh                                    # 真跑一次
+systemctl --user enable --now offsite-backup.timer        # 确认没问题再交给定时器
+
+python3 scripts/ledger.py --init        # 首次：把当前快照登记为基线
+python3 scripts/ledger.py --rebuild     # 只重画台账，不查仓库
+python3 scripts/ledger.py --no-upload   # 只生成本地文件</code></pre>
+          <table>
+            <thead>
+              <tr><th data-en="Entry point" data-zh="入口"></th><th data-en="Flag" data-zh="参数"></th><th data-en="What it does" data-zh="作用"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="scripts/backup.sh" data-zh="scripts/backup.sh"></td><td data-en="--config" data-zh="--config"></td><td data-en="指定配置文件" data-zh="指定配置文件"></td></tr>
+              <tr><td data-en="scripts/backup.sh" data-zh="scripts/backup.sh"></td><td data-en="--dry-run" data-zh="--dry-run"></td><td data-en="只打印计划，不写仓库" data-zh="只打印计划，不写仓库"></td></tr>
+              <tr><td data-en="scripts/ledger.py" data-zh="scripts/ledger.py"></td><td data-en="--init / --rebuild" data-zh="--init / --rebuild"></td><td data-en="登记基线 / 只重画台账" data-zh="登记基线 / 只重画台账"></td></tr>
+              <tr><td data-en="scripts/ledger.py" data-zh="scripts/ledger.py"></td><td data-en="--no-upload / --config" data-zh="--no-upload / --config"></td><td data-en="不上传 / 指定配置" data-zh="不上传 / 指定配置"></td></tr>
+              <tr><td data-en="scripts/doctor.py" data-zh="scripts/doctor.py"></td><td data-en="--config / --fix" data-zh="--config / --fix"></td><td data-en="指定配置 / 缺东西时打印修法" data-zh="指定配置 / 缺东西时打印修法"></td></tr>
+              <tr><td data-en="install.sh" data-zh="install.sh"></td><td data-en="--no-units / --enable-timer" data-zh="--no-units / --enable-timer"></td><td data-en="不碰 systemd / 顺手启用定时器" data-zh="不碰 systemd / 顺手启用定时器"></td></tr>
+            </tbody>
+          </table>
+          <p data-en="NOTIFY_CMD is any shell command; the message arrives as its first argument. Use the bundled sender so you never hand-build JSON." data-zh="NOTIFY_CMD 是任意 shell 命令，消息作为第 1 个参数。用自带发送器就不用自己拼 JSON。"></p>
+          <pre><code>NOTIFY_CMD=&#x27;bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook &quot;$1&quot;&#x27;</code></pre>
+          <div class="callout">
+            <strong data-en="The ledger has file names in it" data-zh="台账里有文件名"></strong>
+            <p data-en="index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field." data-zh="index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"></p>
+          </div>
+        </section>
+
+        <section id="verify">
+          <h2 data-en="7. Is it really working" data-zh="7. 怎么判断它真的在工作"></h2>
+          <pre><code># ① 日志最后一行是完成，不是开始（手跑和定时跑写同一份日志）
+tail -3 ~/.offsite-backup/logs/backup.log
+
+# ② 定时器跑过之后，看最近一次服务结果
+systemctl --user show offsite-backup.service -p Result -p ExecMainStatus --value   # success 0
+
+# ③ 仓库里能列出快照，份数没有无限增长
+restic -r &quot;rclone:myremote:backup&quot; \
+  --password-file ~/.config/offsite-backup/restic-password snapshots | tail -5</code></pre>
+          <div class="callout check">
+            <strong data-en="The ledger page is the proof a human can read" data-zh="台账那一页就是给人看的证据"></strong>
+            <p data-en="index.html shows snapshot count, repo size, cloud free space, and per-day added / changed / removed files, plus which old snapshots retention deleted. restic&#x27;s own forget output only says how many snapshots it dropped, never what changed." data-zh="index.html 上能看到快照数、仓库占用、云端余量，以及每一天新增/改动/删除的文件，还有保留策略删掉了哪几份旧快照。restic 自己的 forget 输出只说删了几份，从来不说变了什么。"></p>
+          </div>
+        </section>
+
+        <section id="broken">
+          <h2 data-en="8. Where it breaks" data-zh="8. 会崩的地方"></h2>
+          <table>
+            <thead>
+              <tr><th data-en="Symptom" data-zh="症状"></th><th data-en="Real cause" data-zh="真因"></th><th data-en="Fix" data-zh="修法"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="日志每天都有，最后一行永远是「备份开始」" data-zh="日志每天都有，最后一行永远是「备份开始」"></td><td data-en="TimeoutStartSec 小于真实耗时，systemd 中途杀掉" data-zh="TimeoutStartSec 小于真实耗时，systemd 中途杀掉"></td><td data-en="量真实耗时，超时设到 1.5–2 倍；RestartSec 也放大" data-zh="量真实耗时，超时设到 1.5–2 倍；RestartSec 也放大"></td></tr>
+              <tr><td data-en="is-enabled 是 enabled，却几个月没跑" data-zh="is-enabled 是 enabled，却几个月没跑"></td><td data-en="曾 stop 过服务；timer 里的 Requires= 会被连带停" data-zh="曾 stop 过服务；timer 里的 Requires= 会被连带停"></td><td data-en="删掉 timer 的 Requires=；用 is-active 判断" data-zh="删掉 timer 的 Requires=；用 is-active 判断"></td></tr>
+              <tr><td data-en="forget 跑了，仓库一直变大" data-zh="forget 跑了，仓库一直变大"></td><td data-en="少了 --group-by &#x27;&#x27;，每份快照自成一「组」" data-zh="少了 --group-by &#x27;&#x27;，每份快照自成一「组」"></td><td data-en="加 --group-by &#x27;&#x27;；--dry-run 数 keep 行" data-zh="加 --group-by &#x27;&#x27;；--dry-run 数 keep 行"></td></tr>
+              <tr><td data-en="同仓库别的任务的快照被删了" data-zh="同仓库别的任务的快照被删了"></td><td data-en="forget 没带 --host / --tag，范围是整个仓库" data-zh="forget 没带 --host / --tag，范围是整个仓库"></td><td data-en="备份与 forget 用同一组 --tag / --host" data-zh="备份与 forget 用同一组 --tag / --host"></td></tr>
+              <tr><td data-en="日志里 no parent snapshot found" data-zh="日志里 no parent snapshot found"></td><td data-en="暂存路径带时间戳，每天都是新路径" data-zh="暂存路径带时间戳，每天都是新路径"></td><td data-en="固定暂存路径（默认 ~/.offsite-backup/current）" data-zh="固定暂存路径（默认 ~/.offsite-backup/current）"></td></tr>
+              <tr><td data-en="restic 报 &lt;key/…&gt; does not exist" data-zh="restic 报 &lt;key/…&gt; does not exist"></td><td data-en="多为云盘内容接口 401，被报成不存在" data-zh="多为云盘内容接口 401，被报成不存在"></td><td data-en="别 unlock、别重建；三步定位后重新授权" data-zh="别 unlock、别重建；三步定位后重新授权"></td></tr>
+              <tr><td data-en="上传只有几十 KB/s" data-zh="上传只有几十 KB/s"></td><td data-en="云盘域名走错代理节点" data-zh="云盘域名走错代理节点"></td><td data-en="先量吞吐，再给云盘域名单独分组" data-zh="先量吞吐，再给云盘域名单独分组"></td></tr>
+              <tr><td data-en="恢复出来的 sqlite 打不开" data-zh="恢复出来的 sqlite 打不开"></td><td data-en="直接拷了 .db，WAL 没合并" data-zh="直接拷了 .db，WAL 没合并"></td><td data-en="用 sqlite3 .backup，本包已内建" data-zh="用 sqlite3 .backup，本包已内建"></td></tr>
+              <tr><td data-en="两次备份撞在一起，暂存被删" data-zh="两次备份撞在一起，暂存被删"></td><td data-en="手跑与定时任务重叠" data-zh="手跑与定时任务重叠"></td><td data-en="本包用 flock 互斥；缺 flock 装 util-linux" data-zh="本包用 flock 互斥；缺 flock 装 util-linux"></td></tr>
+              <tr><td data-en="systemctl --user start 卡住" data-zh="systemctl --user start 卡住"></td><td data-en="oneshot 服务会阻塞到任务结束" data-zh="oneshot 服务会阻塞到任务结束"></td><td data-en="后台跑，或用 show -p ActiveState 看状态" data-zh="后台跑，或用 show -p ActiveState 看状态"></td></tr>
+              <tr><td data-en="定时器「不会响」" data-zh="定时器「不会响」"></td><td data-en="刚 start 的 timer 下次触发可能是 infinity；或退出登录后用户管理器停止" data-zh="刚 start 的 timer 下次触发可能是 infinity；或退出登录后用户管理器停止"></td><td data-en="restart 重新武装；无桌面机器确认 loginctl enable-linger" data-zh="restart 重新武装；无桌面机器确认 loginctl enable-linger"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="compare">
+          <h2 data-en="9. Versus alternatives" data-zh="9. 和同类方案比"></h2>
+          <p data-en="The code here is small on purpose. What it adds over the mature tools is the operator side: the four rules, the verify order, the ledger, and the re-auth walkthrough." data-zh="这里的代码刻意做小。相比成熟工具，它多出来的是运维那一面：四条硬约束、验收顺序、台账，和重授权流程。"></p>
+          <table class="two">
+            <thead>
+              <tr><th data-en="Option" data-zh="方案"></th><th data-en="Choose it when" data-zh="什么时候选它"></th></tr>
+            </thead>
+            <tbody>
+              <tr><td data-en="This package" data-zh="本包"></td><td data-en="One host, you want to see every step, and a ledger a human can read" data-zh="单机 + systemd，想看懂每一步在干什么，还要人读的台账"></td></tr>
+              <tr><td data-en="resticprofile" data-zh="resticprofile"></td><td data-en="Many hosts and profiles; schedule, retention and alerts in one config file" data-zh="多台机器、多套配置集中管；调度、保留、告警都写在一个配置文件里"></td></tr>
+              <tr><td data-en="autorestic" data-zh="autorestic"></td><td data-en="Already on docker compose, you want a thin yaml wrapper" data-zh="已经用 docker compose，想要 yaml 一层薄包装"></td></tr>
+              <tr><td data-en="Backrest" data-zh="Backrest"></td><td data-en="You want a web UI to pick a restore and browse past runs" data-zh="要网页界面点选恢复、看历史任务"></td></tr>
+              <tr><td data-en="Syncthing" data-zh="Syncthing"></td><td data-en="You want live multi-device sync, not history" data-zh="要的是多设备实时同步，不是历史版本"></td></tr>
+              <tr><td data-en="Drive versioning" data-zh="云盘自带版本管理"></td><td data-en="Only guarding against accidental deletion, fine with 30 days on the same account" data-zh="只想防误删，能接受只有 30 天和同账号风险"></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="scope">
+          <h2 data-en="10. Reuse boundaries" data-zh="10. 复用边界"></h2>
+          <div class="callout check">
+            <strong data-en="Good for" data-zh="适合"></strong>
+            <p data-en="Single Linux host, systemd, &quot;restore to some day last week&quot; as the requirement." data-zh="单台 Linux + systemd，需求是「能恢复到上周某一天」。"></p>
+          </div>
+          <div class="callout warn">
+            <strong data-en="Not for" data-zh="不要用于"></strong>
+            <p data-en="Being the only copy; fleet orchestration (resticprofile); GUI-driven restore (Backrest); other people&#x27;s machines without permission." data-zh="当唯一副本；多机集中编排（用 resticprofile）；图形化点选恢复（用 Backrest）；没得到授权的别人的机器。"></p>
+          </div>
+          <p data-en="No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys." data-zh="包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"></p>
+        </section>
+
+        <p class="footer" data-en="restic-offsite-backup · v1.0.0 · MIT" data-zh="restic-offsite-backup · v1.0.0 · MIT"></p>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const languageButtons = {
+      en: document.getElementById("lang-en"),
+      zh: document.getElementById("lang-zh")
+    };
+
+    function setLanguage(language) {
+      const lang = language === "zh" ? "zh" : "en";
+      document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      document.querySelectorAll("[data-en][data-zh]").forEach((node) => {
+        node.textContent = node.dataset[lang];
+      });
+      languageButtons.en.setAttribute("aria-pressed", String(lang === "en"));
+      languageButtons.zh.setAttribute("aria-pressed", String(lang === "zh"));
+    }
+
+    languageButtons.en.addEventListener("click", () => setLanguage("en"));
+    languageButtons.zh.addEventListener("click", () => setLanguage("zh"));
+
+    setLanguage("zh");
+  </script>
+</body>
+</html>

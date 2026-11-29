@@ -1,0 +1,21 @@
+# 由 install.sh 生成到 ~/.config/systemd/user/offsite-backup.service
+# 占位符 __SCRIPT__ / __CONF__ 会被替换成绝对路径
+[Unit]
+Description=Daily offsite backup (restic + rclone)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash "__SCRIPT__" --config "__CONF__"
+
+# 失败重试：间隔必须大于一次备份的真实耗时，否则重试会撞上上一轮留下的仓库锁
+Restart=on-failure
+RestartSec=3600
+
+# 超时必须大于最慢一次备份的 1.5–2 倍。写小了 systemd 会把任务中途杀掉 —— 被杀的任务留下锁，
+# 下一轮再失败，于是看起来「每天都跑、每天都失败」，而 is-enabled 一直是 enabled。
+# 这里给 4 小时；跑过一次之后用 doctor.py 按实测耗时复核（它会读 systemctl show 的生效值）。
+TimeoutStartSec=14400
+Nice=10
+IOSchedulingClass=idle

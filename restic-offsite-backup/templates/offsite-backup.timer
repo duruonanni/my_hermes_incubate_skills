@@ -1,0 +1,16 @@
+# 由 install.sh 生成到 ~/.config/systemd/user/offsite-backup.timer
+[Unit]
+Description=Trigger offsite-backup.service daily at 03:00
+# 不要写 Requires=offsite-backup.service：Requires 是「我依赖它」，停掉被依赖的服务会连带停掉
+# 依赖它的单元 —— 也就是说停服务会把定时器一起停掉，之后没人恢复，每日备份就静默失效
+# （is-enabled 仍是 enabled）。timer 触发时本来就会拉起同名服务，不需要显式依赖。
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# 机器关机错过触发时间时，开机后补跑一次
+Persistent=true
+# 随机延迟，避免多台机器同时打同一个云盘 API
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
