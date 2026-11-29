@@ -98,10 +98,13 @@ fi
 [ -n "$BACKUP_SQLITE" ] && need sqlite3 "apt install sqlite3"
 
 SOURCE_LIST=()
+MISSING=()
 for s in $BACKUP_SOURCES; do
-    [ -e "$s" ] && SOURCE_LIST+=("$s") || log "跳过不存在的源：$s"
+    if [ -e "$s" ]; then SOURCE_LIST+=("$s"); else MISSING+=("$s"); fi
 done
-[ ${#SOURCE_LIST[@]} -gt 0 ] || bail "BACKUP_SOURCES 里没有一个存在（路径里不要带空格）"
+# 源缺一个就整轮失败：路径写错或盘没挂上时，「少备一份还报完成」是最糟的结果
+[ ${#MISSING[@]} -eq 0 ] || bail "这些源不存在：${MISSING[*]}（路径写错，或盘没挂上）；备份不做部分成功"
+[ ${#SOURCE_LIST[@]} -gt 0 ] || bail "BACKUP_SOURCES 是空的（路径里不要带空格）"
 if [ "$STAGE_MODE" = "direct" ]; then
     [ ${#SOURCE_LIST[@]} -eq 1 ] || bail "STAGE_MODE=direct 只能配一个源；多个源用 copy 模式"
     [ -z "$BACKUP_SQLITE" ] || bail "STAGE_MODE=direct 与 BACKUP_SQLITE 不能同时用（sqlite 需要暂存目录）"

@@ -1,6 +1,7 @@
 # 异地备份配置。install.sh 会把它复制到 ~/.config/offsite-backup/backup.conf
-# 语法就是 shell 的 KEY=VALUE：不做命令替换，值里的 $HOME 会被展开。
-# 改完跑一次体检：python3 scripts/doctor.py
+# 这个文件会被 bash 直接 source 执行（不是纯 KEY=VALUE 解析器）：可以用 shell 语法，
+# 也就是说别人给的配置等于一段脚本 —— 只用你自己写的或你看得懂的配置。
+# 值里的 $HOME 会被展开；路径里不要带空格。
 
 # ---- 要备份什么（空格分隔，目录或文件都行；路径里不要带空格）----
 # 典型：一份应用状态目录 + systemd 用户单元（单元不在应用目录里，很容易漏）

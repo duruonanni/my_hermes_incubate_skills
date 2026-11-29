@@ -16,15 +16,18 @@ PASS="$CONF_DIR/restic-password"
 UNIT_DIR="$HOME/.config/systemd/user"
 MAKE_UNITS=1
 ENABLE_TIMER=0
+FORCE_UNITS=0
 
 for arg in "$@"; do
     case "$arg" in
         --no-units) MAKE_UNITS=0 ;;
         --enable-timer) ENABLE_TIMER=1 ;;
+        --force-units) FORCE_UNITS=1 ;;
         -h|--help)
-            echo "用法：bash install.sh [--no-units] [--enable-timer]"
+            echo "用法：bash install.sh [--no-units] [--enable-timer] [--force-units]"
             echo "  --no-units      只建配置与密码文件，不生成 systemd 单元"
             echo "  --enable-timer  生成单元后 systemctl --user enable --now offsite-backup.timer"
+            echo "  --force-units   覆盖已存在的单元（会先备份成 .bak-时间戳）；默认不覆盖"
             exit 0 ;;
         *) echo "未知参数：$arg" >&2; exit 2 ;;
     esac
@@ -90,8 +93,17 @@ if [ "$MAKE_UNITS" = 1 ]; then
         for u in offsite-backup.service offsite-backup.timer; do
             src="$SCRIPT_DIR/templates/$u"
             [ -f "$src" ] || die "缺少模板：$src"
+            if [ -f "$UNIT_DIR/$u" ] && [ "$FORCE_UNITS" = 0 ]; then
+                say "ok   $UNIT_DIR/$u 已存在，不覆盖（你改过的超时/时间会保留；要重装加 --force-units）"
+                continue
+            fi
+            if [ -f "$UNIT_DIR/$u" ]; then
+                cp -a "$UNIT_DIR/$u" "$UNIT_DIR/$u.bak-$(date +%Y%m%d-%H%M%S)"
+                say "ok   已备份旧单元：$UNIT_DIR/$u.bak-*"
+            fi
             sed -e "s|__SCRIPT__|$SCRIPT_DIR/scripts/backup.sh|g" \
-                -e "s|__CONF__|$CONF|g" "$src" > "$UNIT_DIR/$u" || die "写单元失败：$u"
+                -e "s|__CONF__|$CONF|g" "$src" > "$UNIT_DIR/$u.tmp" || die "写单元失败：$u"
+            mv -f "$UNIT_DIR/$u.tmp" "$UNIT_DIR/$u"
             say "ok   已生成 $UNIT_DIR/$u"
         done
         if systemctl --user daemon-reload 2>/dev/null; then say "ok   systemd --user 已重载"; fi

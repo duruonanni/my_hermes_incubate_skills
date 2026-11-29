@@ -52,6 +52,25 @@
 - **断言收窄**：`Fetching:` 卡住改为「先怀疑本机到某个 hub 源不通」；OneDrive 实测标注为个人版；
   S3 不再写成「最稳」；401 映射改为「多为」并附我们的实测要件；`--max-repack-size` 不再暗示能限时。
 
+### 复审第二轮（Grok，只读审计 6b84fef）
+
+- **`doctor.py --fix` 会打印覆盖密码文件的命令**（最高优先）：密码已存在时不再打印 `openssl rand > restic-password`；
+  `restic init` 提示补上 `--password-file`，避免手工敲成另一份密码。install.sh 每次都跑 `--fix`，这条会反复出现，
+  照着执行就把仓库锁死。
+- **doctor 不查「上次成功过了多久」**：新增 3 天阈值（硬缺口，退出码 1）；新增定时器 `is-active` 检查
+  （`is-enabled` 会骗人）与 `loginctl Linger` 警告。这三条正是本包声称要抓的静默停摆。
+- **源目录缺失时 backup.sh 仍写「完成」**：改为整轮失败（退出码 2），不做部分成功。
+- **ledger 列快照不带 host/tag**：现在带；本地复现里另一个 host 的快照不再被算进台账或当基线。
+- **重跑 install.sh 覆盖调过的单元**：默认不覆盖，`--force-units` 才覆盖且先备份成 `.bak-时间戳`。
+- **生成区说「改完配置体检就该 0 缺口」**：漏了 remote 与 init，已改顺序与措辞，并在 init 后补一条
+  「配置是被 bash source 的，等于脚本」的提示。
+- **`backup.conf.example` 写「不做命令替换」**：与实现不符（backup.sh 是 source 它），已改为明确说它是脚本。
+- **README 提到不存在的「方式三」**：补上整仓克隆这一种；LICENSE 的第三方声明还留着别的项目的
+  CosyVoice/llama.cpp，已换成 restic/rclone/rsync。
+- **rclone 版本**：Debian 13 仓库是 1.60.1，低于文档建议的 1.65、更低于 iCloud 要的 1.69；
+  文档写明用官方单文件版，`doctor.py` 读版本并对 iCloud 场景直接判缺口。
+- 补上 `restic-offsite-backup-v1.0.0` tag。
+
 ### 实测记录（2026-11-29，本机 + OneDrive 个人版）
 
 - 端到端跑通多轮：首次 5 个文件全量上传 → 第二轮 +2 / ~2 / -1（新增、改动、删除各命中）→ 之后保持增量。
@@ -60,6 +79,10 @@
 - 台账上传：`index.html` / `备份台账.md` / `ledger.json` 三个文件出现在云盘目标目录，大小与本地一致。
 - 对照实验（本地仓库，同一台机器）：三份快照放在**不同路径**时 `forget --keep-daily 1` 默认分组 keep 3 份
   （一份都不删），加 `--group-by ''` 后 keep 1 份。
+- 复审第二轮后的回归（本地仓库）：源目录写错时 `backup.sh` 退出 2 不再写「完成」；
+  `doctor.py` 对「上次成功 80 天前」退出 1；`--fix` 在密码已存在时不再打印生成命令；
+  重跑 `install.sh` 保留手改的 `TimeoutStartSec=28800`，`--force-units` 才覆盖并留 `.bak`；
+  仓库里放一份别的 host 的快照，台账仍只数本任务的 2 份。
 
 ### 未验证
 

@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -87,6 +88,11 @@ class Env:
             base, ".config", "offsite-backup", "restic-password")
         self.stage = conf.get("STAGE") or os.path.join(self.work, "current")
         self.stage_mode = conf.get("STAGE_MODE", "copy")
+        self.tag = conf.get("BACKUP_TAG", "daily")
+        # 与 backup.sh 用同一个 hostname：优先 `hostname -s`，拿不到再退回 socket
+        rc, out = run(["hostname", "-s"], timeout=5)
+        self.host = conf.get("BACKUP_HOST") or (out.strip() if rc == 0 and out.strip() else
+                                                socket.gethostname().split(".")[0])
         self.upload = conf.get("LEDGER_UPLOAD", "")
         # 允许写 restic 风格的 rclone:remote:path，也允许直接写 rclone CLI 的 remote:path
         if self.upload.startswith("rclone:"):
@@ -121,7 +127,13 @@ class Env:
 
 # ---------------------------------------------------------------- 快照与差异
 def snapshots(env: Env) -> list[dict]:
-    rc, out = env.run_restic("snapshots", "--json", timeout=600)
+    """只取本任务（host + tag）的快照：仓库里可能有别的任务，别拿它们的快照当基线。"""
+    args = ["snapshots", "--json"]
+    if env.host:
+        args += ["--host", env.host]
+    if env.tag:
+        args += ["--tag", env.tag]
+    rc, out = env.run_restic(*args, timeout=600)
     if rc != 0:
         sys.exit(f"restic snapshots 失败：{out.strip()[:300]}")
     try:
