@@ -170,14 +170,14 @@ def main():
 
     opus = None
     if kind == "audio":
+        secs = audio_seconds(a.file)          # 先判时长，别白转一遍 75 秒的音频
+        if secs > AUDIO_MAX_SEC:
+            die(f"单条语音 {secs:.0f}s 超过 60s 上限——切段，或改发文件")
         if os.path.splitext(a.file)[1].lower() != ".opus":
             print("• 非 opus，转码中…")
             opus = to_opus(a.file) if not a.dry_run else a.file.replace(os.path.splitext(a.file)[1], ".opus")
         else:
             opus = a.file
-        secs = audio_seconds(a.file)
-        if secs > AUDIO_MAX_SEC:
-            die(f"单条语音 {secs:.0f}s 超过 60s 上限——切段，或改发文件")
 
     tok = token(a.dry_run)
 

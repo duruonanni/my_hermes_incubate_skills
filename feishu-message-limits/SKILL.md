@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.0.0
+version: 1.0.1
 author: duruo
 x-source: self-built
 license: MIT

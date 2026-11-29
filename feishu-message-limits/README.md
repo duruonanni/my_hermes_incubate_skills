@@ -6,14 +6,22 @@
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
 - 版本：**1.0.0**
 
-## 装（两行）
+## 装
 
 ```bash
+# 方式一（推荐，实测 1.6 秒）：只取这一个目录
+git clone --depth 1 https://github.com/duruonanni/my_hermes_incubate_skills.git /tmp/incubate
+cp -r /tmp/incubate/feishu-message-limits ~/feishu-message-limits
+cd ~/feishu-message-limits && python3 scripts/doctor.py --env <你的 env 文件>
+
+# 方式二：Hermes 官方安装命令（装进 skills 目录，让 agent 自动加载）
 hermes skills install duruonanni/my_hermes_incubate_skills/feishu-message-limits --yes --force
 cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <你的 env 文件>
 ```
 
-不用 Hermes 也能用：把本目录拷到任意位置，`python3 scripts/doctor.py` 即可。只需要 Python ≥3.9，没有第三方依赖；发语音才需要 ffmpeg。
+只需要 Python ≥3.9，没有第三方依赖；发语音才需要 ffmpeg。
+
+**方式二若停在 `Fetching:` 不动**：那是 skills hub 的源不可达（本机实测 `clawhub.dev` 超时，GitHub 本身 0.6 秒可达），不是这个包的问题——换方式一即可。
 
 ## 两样东西，别混
 
