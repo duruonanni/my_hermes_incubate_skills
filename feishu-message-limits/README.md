@@ -4,7 +4,7 @@
 
 - 人读版（中英双语）：[`feishu-message-limits.html`](feishu-message-limits.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.1.5**
+- 版本：**1.1.6**
 
 ## 装
 
@@ -56,7 +56,7 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 
 | 限制 | 表现 | 修法 |
 |---|---|---|
-| 图片 ≤ 10 MB（官方） | 拒收；实测 19.4 MB 的 PNG 回 234001 Invalid request param（不是体积专用错误码，别按 234006 找） | 压缩，或当文件发（文件上限 30 MB） |
+| 机器人上传图片 ≤ 10 MB（官方） | 拒收；19.4 MB PNG 回 234001、12.4 MB JPEG 回 234006（同一限制，码随格式）。客户端发图不受此限，13.3 MB 实测可达 | 压缩/转码，或当文件发（文件上限 30 MB） |
 | 文件 ≤ 30 MB（官方） | 234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError | 分卷（每卷 <25 MB）或改用共享盘 |
 | 机器人下载限额 100 MB | 234037 官方文档写明 100 MB 上限；SDK 侧通常只在 DEBUG 日志留一行 | 走共享盘或拆分；先确认文件到底有没有落地 |
 | receive_id_type 取值 | 传 thread_id → 99992402，每次都失败 | 用 reply 接口 + reply_in_thread: true |

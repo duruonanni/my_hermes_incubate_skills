@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.1.5
+version: 1.1.6
 author: duruo
 x-source: self-built
 license: MIT
@@ -35,7 +35,7 @@ metadata:
 
 | 限制 | 表现 | 修法 |
 |---|---|---|
-| 图片 ≤ **10 MB**（官方） | 拒收；实测 19.4 MB 的 PNG 回 `234001 Invalid request param`（通用参数错误，不是 234006，别按体积码去查）；0 字节也不收 | 压缩，或当文件发（文件上限 30 MB） |
+| **机器人上传**图片 ≤ **10 MB**（官方） | 拒收；实测 19.4 MB PNG 回 `234001 Invalid request param`、12.4 MB JPEG 回 `234006`（同一个限制，码随格式不同，别只认一个）；0 字节也不收。**客户端发图不受此限**：13.3 MB / 8064px 走客户端照样落地 | 压缩/转码，或当文件发（文件上限 30 MB） |
 | 文件 ≤ **30 MB**（官方） | `{"code":234006,"msg":"The file size exceed the max value."}`；经网关时可能只是空响应 + 客户端 `JSONDecodeError` | 分卷（每卷 <25 MB 留余量）或改用网盘/共享盘 |
 | 机器人下载用户发来的文件 ≤ **100 MB**（官方） | `{"code":234037,"msg":"Downloaded file size exceeds limit"}`，SDK 侧往往只在 DEBUG 日志留一行 | 让用户走共享盘/网盘，或拆分；先查「文件有没有落地」，别猜「用户没发成功」 |
 | `receive_id_type` 只接受 `open_id` / `user_id` / `union_id` / `email` / `chat_id` | 传 `thread_id` 稳定回 `99992402 field validation failed` | 话题内发消息用 `POST /im/v1/messages/{anchor}/reply` + `reply_in_thread:true` |
