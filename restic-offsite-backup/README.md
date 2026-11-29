@@ -44,8 +44,9 @@ systemctl --user enable --now offsite-backup.timer
 
 **方式二的两个注意点**
 
-- 若停在 `Fetching:` 不动：先怀疑本机到某个 skills hub 源不通（我们自己遇到过 `clawhub.dev` 超时、GitHub 本身 0.6 秒可达），
-  不一定是这个包的问题——换方式一或方式三。
+- **本机实测：这条命令只打印一行 `Fetching:` 然后退出 0，目录没有落地**（2026-11-29）。同一台机器上
+  `git clone --depth 1` 1.6 秒完成、GitHub API 可达，所以问题在 skills hub 源可达性，不在这个包。
+  遇到同样情况直接用方式一或方式三；这条命令在 hub 通的环境里应该可用，我们没法验证。
 - `--force`：本包脚本会调 `restic`/`rclone`/`rsync` 子进程并访问网络，Hermes 的安装安全扫描通常会把这类包判成 high-risk。
   扫描拦的是**能力**不是恶意行为；代码只有五个脚本，可自行通读。
 

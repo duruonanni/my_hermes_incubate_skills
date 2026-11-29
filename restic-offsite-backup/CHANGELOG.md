@@ -64,5 +64,7 @@
 ### 未验证
 
 - iCloud Drive / Google Drive / Dropbox / WebDAV / SMB 的真实上传（只核了 rclone 后端选项与官方文档）。
+- `hermes skills install <owner>/<repo>/<skill>` 这条官方安装命令：本机实测只打印 `Fetching:` 后退出 0、
+  目录没有落地，同机 `git clone` 正常，判断是 hub 源可达性问题；README 已把这个现象写明并推荐 git 拷贝。
 - 复审后的修订版在云盘上的完整回放：初版的端到端测试跑在改写前的脚本上，
   改写后用同一个测试仓库回归过一轮，未再逐条重放全部场景。
