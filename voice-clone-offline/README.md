@@ -5,7 +5,7 @@
 - 人读版（中英双语，含实测指标与踩坑）：[`voice-clone-offline.html`](voice-clone-offline.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
 - 音色怎么固定成可复现配置：[`docs/voice-profile.md`](docs/voice-profile.md)
-- 版本：**1.3.1**
+- 版本：**1.3.2**
 
 ## 装（三行）
 
@@ -71,7 +71,7 @@ python3 scripts/doctor.py --fix                               # 随时可重跑�
 | 我的硬件 | 硬件建议 |
 |---|---|
 | i5-8259U · 4 核 8 线程 · 15 GB · 无显卡 · Ubuntu | 物理核 ≥4；内存 ≥8 GB；可用磁盘 ≥5 GB；必须支持 AVX2 |
-| 模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB | 有显卡也用不上：预编译二进制没有 GPU 通道 |
+| 模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB | 本项目装的发布包只带 CPU 后端；上游 cosyvoice.cpp 也支持 CUDA / Vulkan / Metal / SYCL，需另下对应后端库。作者没在 GPU 上跑过推理，所有实测数字都是 CPU 的 |
 | 单句 RTF 4.5；4 分钟旁白要跑 20–35 分钟 | 更快的 CPU 只是等得短一点，不改变音质 |
 
 ### 3.2 软件
@@ -184,6 +184,8 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
 ## 7. 和云端复刻比
 
 本地不是效果更好的那一档，它是“录音不出机器、重跑不花钱”的那一档。同一段参考音上的实测对比：
+
+这里的“云端”特指**阿里云百炼（DashScope）的 CosyVoice 声音复刻**，模型 `cosyvoice-v3.5-plus`：上传一段参考音 → 平台返回一个 `voice_id` → 之后按这个 id 合成。1.5 元/万字符（折算约 0.045 元/分钟），秒级出声。代价是参考音上传到阿里云、音色托管在厂商、权重拿不到、断网不可用。
 
 |  | 本地（本 Skill） | 云端复刻 |
 |---|---|---|

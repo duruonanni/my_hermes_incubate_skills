@@ -303,8 +303,8 @@
                 "zh": "模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB"
               },
               {
-                "en": "A GPU changes nothing: the prebuilt binary has no GPU path",
-                "zh": "有显卡也用不上：预编译二进制没有 GPU 通道"
+                "en": "The release this Skill installs ships CPU backends only. Upstream cosyvoice.cpp also supports CUDA / Vulkan / Metal / SYCL, but those libraries must be installed separately — and no GPU run has ever been measured here.",
+                "zh": "本项目装的发布包只带 CPU 后端；上游 cosyvoice.cpp 也支持 CUDA / Vulkan / Metal / SYCL，需另下对应后端库。作者没在 GPU 上跑过推理，所有实测数字都是 CPU 的"
               }
             ],
             [
@@ -734,6 +734,13 @@
           "text": {
             "en": "Local is not the better-sounding option. It is the one where the recording never leaves the machine and reruns are free. Here is the honest comparison, measured on the same reference audio:",
             "zh": "本地不是效果更好的那一档，它是“录音不出机器、重跑不花钱”的那一档。同一段参考音上的实测对比："
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "zh": "这里的“云端”特指**阿里云百炼（DashScope）的 CosyVoice 声音复刻**，模型 `cosyvoice-v3.5-plus`：上传一段参考音 → 平台返回一个 `voice_id` → 之后按这个 id 合成。1.5 元/万字符（折算约 0.045 元/分钟），秒级出声。代价是参考音上传到阿里云、音色托管在厂商、权重拿不到、断网不可用。",
+            "en": "“Cloud” here means **Alibaba Cloud Bailian (DashScope) CosyVoice voice cloning**, model `cosyvoice-v3.5-plus`: upload one reference clip → the platform returns a `voice_id` → synthesise with that id from then on. Billed at 1.5 CNY per 10k characters (≈0.045 CNY/min), seconds per sentence. The price: the reference clip goes to Alibaba Cloud, the voice lives on their servers, weights are not downloadable, and it needs the network."
           }
         },
         {
