@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.0.1 — 2026-11-29
+
+- README 装机改以 `git clone` 为主（实测 1.6 秒），官方 `hermes skills install` 降为方式二；本机实测后者停在 `Fetching:`（`clawhub.dev` 不可达，GitHub API 0.6 秒可达），已在 README 写明这个现象与绕法。
+- 语音先判时长再转码：75 秒的文件不再白转一遍 opus 才报错。
+
 ## 1.0.0 — 2026-11-29
 
 首版。把飞书 IM 的硬限制收成一张表，并附一个内置拦截的发送脚本。
