@@ -1,0 +1,2 @@
+# 只用标准库（urllib / json / subprocess）。没有第三方依赖。
+# 发语音时需要系统里有 ffmpeg / ffprobe。

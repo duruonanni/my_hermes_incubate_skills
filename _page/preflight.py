@@ -14,7 +14,7 @@
   5 shell 里不用 dirname "$0"（cd 之后失效），必须 BASH_SOURCE
   6 下载不直接写最终文件名（要 .part + 改名）
   7 loudnorm 有两遍（脚本里出现 print_format=json）
-  8 体检脚本把必需依赖算作硬缺口（probs.append 至少 3 处）
+  8 体检脚本把必需依赖算作硬缺口（probs/problems/gaps/fails.append 合计至少 3 处，变量名不限）
   9 包里没有音频（生物特征默认不发布）；文档/脚本引用的 references/ assets/ 文件必须真实存在
  10 文档里没有「必然 / 一定 / 立刻 / 总是」这类绝对化断言
 """
@@ -136,8 +136,8 @@ def main():
     # 8 doctor 把依赖算硬缺口
     doc_py = "\n".join(t for f, t in scripts.items() if "doctor" in f)
     if doc_py:
-        check("doctor 把必需依赖算硬缺口", doc_py.count("probs.append") >= 3,
-              f"probs.append 只有 {doc_py.count('probs.append')} 处")
+        hard = len(re.findall(r"\b(?:probs|problems|gaps|fails)\.append\s*\(", doc_py))
+        check("doctor 把必需依赖算硬缺口", hard >= 3, f"硬缺口收集只有 {hard} 处（probs/problems/gaps/fails.append）")
 
     # 9 包里没有音频
     audio = []
