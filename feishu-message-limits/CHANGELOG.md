@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## 1.1.3 — 2026-11-29
+
+- 「媒体消息详情接口 500」这条补足证据并收窄范围：同一会话里 `image` / `audio` / `text` / `post` 都 200（audio 带 `file_key` + `duration`），只有视频消息（`nonsupport`）返回 `500 / code 2200 Internal Error`；两条视频样本、两轮复现一致。
+
 ## 1.1.2 — 2026-11-29
 
 - 视频（`msg_type=media`）端到端实测通过：发送返回 `msg_type=media`、`thread_id` 与目标话题一致、会话列表里能看到该消息（显示 `nonsupport`）。
