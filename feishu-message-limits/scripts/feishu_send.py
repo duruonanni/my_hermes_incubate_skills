@@ -37,7 +37,7 @@ import urllib.request
 DEFAULT_BASE = "https://open.feishu.cn/open-apis"
 IMAGE_MAX = 10 * 1024 * 1024      # 官方：图片 ≤10 MB，且不能是 0 字节
 FILE_MAX = 30 * 1024 * 1024       # 官方：文件 ≤30 MB，且不能是空文件
-MIN_INTERVAL = 1 / 5              # 自设 ≤5 QPS（官方上限 50 QPS，这里保守限速）
+MIN_INTERVAL = 1 / 5              # 自设限速：每次请求间隔 ≥200ms（平均 5 QPS；官方上限 50 QPS）
 
 _last_call = 0.0
 

@@ -299,7 +299,7 @@
           <dt data-en="Audio cap" data-zh="单条语音"></dt>
           <dd data-en="60 s" data-zh="60 s"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.1.0" data-zh="1.1.0"></dd>
+          <dd data-en="1.1.1" data-zh="1.1.1"></dd>
         </dl>
       </aside>
     </header>
@@ -339,7 +339,7 @@
               <tr><th data-en="Limit" data-zh="限制"></th><th data-en="What you see" data-zh="表现"></th><th data-en="Fix" data-zh="修法"></th></tr>
             </thead>
             <tbody>
-              <tr><td data-en="图片 ≤ 10 MB（官方）" data-zh="图片 ≤ 10 MB（官方）"></td><td data-en="The uploaded image size cannot exceed 10 MB (and cannot be 0 bytes)." data-zh="图片上限是 10 MB，且不能是 0 字节"></td><td data-en="Compress, or send as a file (30 MB cap)" data-zh="压缩，或当文件发（文件上限 30 MB）"></td></tr>
+              <tr><td data-en="图片 ≤ 10 MB（官方）" data-zh="图片 ≤ 10 MB（官方）"></td><td data-en="Rejected; a 19.4 MB PNG returned 234001 Invalid request param in testing (generic code, not 234006)" data-zh="拒收；实测 19.4 MB 的 PNG 回 234001 Invalid request param（不是体积专用错误码，别按 234006 找）"></td><td data-en="Compress, or send as a file (30 MB cap)" data-zh="压缩，或当文件发（文件上限 30 MB）"></td></tr>
               <tr><td data-en="文件 ≤ 30 MB（官方）" data-zh="文件 ≤ 30 MB（官方）"></td><td data-en="234006 The file size exceed the max value; via a gateway this can surface as an empty response" data-zh="234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"></td><td data-en="Split into &lt;25 MB parts or use a shared drive" data-zh="分卷（每卷 &lt;25 MB）或改用共享盘"></td></tr>
               <tr><td data-en="机器人下载限额 100 MB" data-zh="机器人下载限额 100 MB"></td><td data-en="234037 Downloaded file size exceeds limit — docs state the 100 MB cap; SDK logs it at DEBUG only" data-zh="234037 官方文档写明 100 MB 上限；SDK 侧通常只在 DEBUG 日志留一行"></td><td data-en="Ask for a shared drive / split; first confirm whether the file landed at all" data-zh="走共享盘或拆分；先确认文件到底有没有落地"></td></tr>
               <tr><td data-en="receive_id_type 取值" data-zh="receive_id_type 取值"></td><td data-en="thread_id → 99992402 field validation failed, every time" data-zh="传 thread_id → 99992402，每次都失败"></td><td data-en="Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true" data-zh="用 reply 接口 + reply_in_thread: true"></td></tr>
@@ -438,7 +438,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
           <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
         </section>
 
-        <p class="footer" data-en="feishu-message-limits · v1.1.0 · MIT" data-zh="feishu-message-limits · v1.1.0 · MIT"></p>
+        <p class="footer" data-en="feishu-message-limits · v1.1.1 · MIT" data-zh="feishu-message-limits · v1.1.1 · MIT"></p>
       </main>
     </div>
   </div>
