@@ -287,19 +287,19 @@
       <div>
         <p class="eyebrow" data-en="Feishu / Lark IM API" data-zh="Feishu / Lark IM API"></p>
         <h1 data-en="飞书发消息：硬限制与错误码" data-zh="飞书发消息：硬限制与错误码"></h1>
-        <p class="lead" data-en="不是权限问题的那一类限制。先查表，再写发送代码。" data-zh="不是权限问题的那一类限制。先查表，再写发送代码。"></p>
+        <p class="lead" data-en="The limits that are not permission problems. Check the table before you write the send code." data-zh="不是权限问题的那一类限制。先查表，再写发送代码。"></p>
       </div>
       <aside class="meta" aria-label="Skill profile">
         <h2 data-en="目录" data-zh="目录"></h2>
         <dl>
           <dt data-en="Limits" data-zh="硬限制"></dt>
-          <dd data-en="11 条" data-zh="11 条"></dd>
+          <dd data-en="14 条" data-zh="14 条"></dd>
           <dt data-en="File cap" data-zh="单文件上限"></dt>
           <dd data-en="30 MB" data-zh="30 MB"></dd>
           <dt data-en="Audio cap" data-zh="单条语音"></dt>
           <dd data-en="60 s" data-zh="60 s"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.0.3" data-zh="1.0.3"></dd>
+          <dd data-en="1.1.0" data-zh="1.1.0"></dd>
         </dl>
       </aside>
     </header>
@@ -321,7 +321,7 @@
           <h2 data-en="1. What it does" data-zh="1. 它做什么"></h2>
           <p data-en="Feishu&#x27;s IM API has a set of hard limits that are not permission problems. Each one has an error code you can reproduce and exactly one right fix. This package collects them in one table, plus a sender script that enforces them so you do not find out in production." data-zh="飞书 IM API 有一组硬限制，它们不是权限问题。每条都有可复现的错误码，也只有一个正确修法。这个包把它们收成一张表，外加一个把这些限制写进代码的发送脚本，免得你在线上才发现。"></p>
           <div class="kpi">
-            <div><strong>11</strong><span data-en="documented hard limits" data-zh="条可复现的硬限制"></span></div>
+            <div><strong>14</strong><span data-en="documented hard limits" data-zh="条可复现的硬限制"></span></div>
             <div><strong>30 MB</strong><span data-en="per file, hard cap" data-zh="单文件上限"></span></div>
             <div><strong>60 s</strong><span data-en="per voice message" data-zh="单条语音上限"></span></div>
             <div><strong>0</strong><span data-en="extra python deps" data-zh="额外 Python 依赖"></span></div>
@@ -339,17 +339,20 @@
               <tr><th data-en="Limit" data-zh="限制"></th><th data-en="What you see" data-zh="表现"></th><th data-en="Fix" data-zh="修法"></th></tr>
             </thead>
             <tbody>
-              <tr><td data-en="File ≤ 30 MB" data-zh="单文件 ≤30 MB"></td><td data-en="234006 The file size exceed the max value (via a gateway: empty response, client-side JSONDecodeError)" data-zh="234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"></td><td data-en="Compress, split into &lt;25 MB parts, or use a shared drive" data-zh="压缩、分卷（每卷 &lt;25 MB 留余量）、或改用共享盘"></td></tr>
-              <tr><td data-en="Bot download cap" data-zh="机器人下载也有限额"></td><td data-en="234037 Downloaded file size exceeds limit; SDK logs it at DEBUG only" data-zh="234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行"></td><td data-en="Send via shared drive, or compress/split; first confirm whether the file landed at all" data-zh="让用户走共享盘或压缩拆分；先确认文件到底有没有落地"></td></tr>
-              <tr><td data-en="receive_id_type set" data-zh="receive_id_type 取值"></td><td data-en="thread_id → 99992402 field validation failed, every time" data-zh="传 thread_id → 99992402 field validation failed，每次都失败"></td><td data-en="Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true" data-zh="用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息"></td></tr>
-              <tr><td data-en="Reading thread history" data-zh="读话题历史"></td><td data-en="230027 on group threads (needs im:message.group_msg); DM threads usually read fine" data-zh="群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读"></td><td data-en="Cache the anchor per (chat_id, thread_id) when sending instead of reading back" data-zh="发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"></td></tr>
-              <tr><td data-en="Voice must be .opus" data-zh="语音必须是 .opus"></td><td data-en="file_name=xxx.mp3 with file_type=opus → HTTP 400" data-zh="文件名 xxx.mp3 配 file_type=opus → HTTP 400"></td><td data-en="Transcode, and rename the upload to .opus" data-zh="先转码，上传名也改成 .opus"></td></tr>
-              <tr><td data-en="Voice ≤ 60 s" data-zh="单条语音 ≤60 秒"></td><td data-en="Longer clips get rejected or cut" data-zh="更长的会被拒或播不全"></td><td data-en="Split, or send as a file" data-zh="切段，或改发文件"></td></tr>
-              <tr><td data-en="Two upload endpoints" data-zh="图片和文件是两个接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要用一个上传函数通吃"></td></tr>
-              <tr><td data-en="Markdown sniffing" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
-              <tr><td data-en="Table cells" data-zh="表格单元格"></td><td data-en="Bold, backticks or links inside a cell render literally or break the row" data-zh="格子里写加粗、反引号或链接会原样显示或把整行拆坏"></td><td data-en="Plain text in cells; put emphasis outside the table; ≤4 columns" data-zh="单元格纯文本，强调写在表格外，≤4 列"></td></tr>
-              <tr><td data-en="Table width" data-zh="表格列数"></td><td data-en="≥5 columns needs horizontal scrolling on phones" data-zh="≥5 列在手机上要横向滚动"></td><td data-en="Keep ≤4 columns; more columns → Card JSON 2.0 table (up to 50)" data-zh="控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"></td></tr>
-              <tr><td data-en="Thread title &amp; avatar" data-zh="话题标题与头像"></td><td data-en="GET/PATCH /im/v1/threads/&lt;id&gt; returns 404 page not found — the endpoint does not exist" data-zh="GET/PATCH /im/v1/threads/&lt;id&gt; 返回 404 page not found——端点不存在"></td><td data-en="Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name" data-zh="没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"></td></tr>
+              <tr><td data-en="图片 ≤ 10 MB（官方）" data-zh="图片 ≤ 10 MB（官方）"></td><td data-en="The uploaded image size cannot exceed 10 MB (and cannot be 0 bytes)." data-zh="图片上限是 10 MB，且不能是 0 字节"></td><td data-en="Compress, or send as a file (30 MB cap)" data-zh="压缩，或当文件发（文件上限 30 MB）"></td></tr>
+              <tr><td data-en="文件 ≤ 30 MB（官方）" data-zh="文件 ≤ 30 MB（官方）"></td><td data-en="234006 The file size exceed the max value; via a gateway this can surface as an empty response" data-zh="234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"></td><td data-en="Split into &lt;25 MB parts or use a shared drive" data-zh="分卷（每卷 &lt;25 MB）或改用共享盘"></td></tr>
+              <tr><td data-en="机器人下载限额 100 MB" data-zh="机器人下载限额 100 MB"></td><td data-en="234037 Downloaded file size exceeds limit — docs state the 100 MB cap; SDK logs it at DEBUG only" data-zh="234037 官方文档写明 100 MB 上限；SDK 侧通常只在 DEBUG 日志留一行"></td><td data-en="Ask for a shared drive / split; first confirm whether the file landed at all" data-zh="走共享盘或拆分；先确认文件到底有没有落地"></td></tr>
+              <tr><td data-en="receive_id_type 取值" data-zh="receive_id_type 取值"></td><td data-en="thread_id → 99992402 field validation failed, every time" data-zh="传 thread_id → 99992402，每次都失败"></td><td data-en="Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true" data-zh="用 reply 接口 + reply_in_thread: true"></td></tr>
+              <tr><td data-en="读话题历史" data-zh="读话题历史"></td><td data-en="230027 on group threads (needs im:message.group_msg); DM threads usually read fine" data-zh="群话题回 230027（要 im:message.group_msg）；DM 话题通常能读"></td><td data-en="Cache the anchor per (chat_id, thread_id) when sending" data-zh="发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"></td></tr>
+              <tr><td data-en="语音的 msg_type 是 audio" data-zh="语音的 msg_type 是 audio"></td><td data-en="msg_type=audio sends a voice message; msg_type=media is a video. Mismatching the upload type returns 230055" data-zh="语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055"></td><td data-en="Dispatch by kind: audio → audio, video → media" data-zh="按类型分派：语音 audio、视频 media"></td></tr>
+              <tr><td data-en="语音必须是 .opus" data-zh="语音必须是 .opus"></td><td data-en="file_name=xxx.mp3 with file_type=opus → HTTP 400" data-zh="文件名 xxx.mp3 配 file_type=opus → HTTP 400"></td><td data-en="Transcode, and upload with a .opus name" data-zh="先转码，上传名也改成 .opus"></td></tr>
+              <tr><td data-en="上传带 duration" data-zh="上传带 duration"></td><td data-en="Upload accepts duration in milliseconds; without it the player shows no length" data-zh="上传接口接受 duration（毫秒）；不传则播放器显示不出时长"></td><td data-en="Pass duration from ffprobe" data-zh="用 ffprobe 读出时长后传进去"></td></tr>
+              <tr><td data-en="语音时长：本项目自设 60 秒" data-zh="语音时长：本项目自设 60 秒"></td><td data-en="Official IM docs do not state a voice-length limit; 60 s is this script&#x27;s own cap" data-zh="官方 IM 文档没有语音时长限制；60 秒是本脚本自设上限"></td><td data-en="Tune with --max-audio-sec, or split / send as file" data-zh="用 --max-audio-sec 调，或切段/改发文件"></td></tr>
+              <tr><td data-en="两个上传接口" data-zh="两个上传接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要一个函数通吃"></td></tr>
+              <tr><td data-en="markdown 会被识别成 post" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
+              <tr><td data-en="表格单元格" data-zh="表格单元格"></td><td data-en="Bold, backticks or links inside a cell render literally or break the row" data-zh="格子里写加粗、反引号或链接会原样显示或把整行拆坏"></td><td data-en="Plain text in cells; emphasis outside the table" data-zh="单元格纯文本，强调写在表格外"></td></tr>
+              <tr><td data-en="表格列数" data-zh="表格列数"></td><td data-en="≥5 columns needs horizontal scrolling on phones" data-zh="≥5 列在手机上要横向滚动"></td><td data-en="Keep ≤4 columns; more → Card JSON 2.0 table (up to 50)" data-zh="≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"></td></tr>
+              <tr><td data-en="话题标题与头像" data-zh="话题标题与头像"></td><td data-en="GET/PATCH /im/v1/threads/&lt;id&gt; returns 404 page not found — the endpoint does not exist" data-zh="GET/PATCH /im/v1/threads/&lt;id&gt; 返回 404 page not found——端点不存在"></td><td data-en="Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name" data-zh="没有接口可改：标题=首条正文，头像=首条发送者。要固定名字就用独立群"></td></tr>
             </tbody>
           </table>
         </section>
@@ -366,6 +369,7 @@
               <tr><td data-en="Target id" data-zh="目标 id"></td><td data-en="chat_id (oc_…) for a chat; a message id or thread id when replying inside a thread" data-zh="发会话要 chat_id（oc_…）；在话题里回要消息 id 或话题 id"></td></tr>
               <tr><td data-en="Runtime" data-zh="运行环境"></td><td data-en="Python ≥3.9, stdlib only; ffmpeg/ffprobe only for voice" data-zh="Python ≥3.9，只用标准库；仅在发语音时需要 ffmpeg/ffprobe"></td></tr>
               <tr><td data-en="Never do this" data-zh="禁止事项"></td><td data-en="Put credentials in the script, a log, or a commit" data-zh="把凭据写进脚本、日志或提交记录"></td></tr>
+              <tr><td data-en="Base URL (Lark intl.)" data-zh="接口地址（国际版）"></td><td data-en="FEISHU_BASE_URL is optional; default https://open.feishu.cn/open-apis. Lark international uses https://open.larksuite.com/open-apis" data-zh="FEISHU_BASE_URL 可选，默认 https://open.feishu.cn/open-apis；国际版 Lark 用 https://open.larksuite.com/open-apis"></td></tr>
             </tbody>
           </table>
           <h3 data-en="3.2 Check first" data-zh="3.2 先体检"></h3>
@@ -413,6 +417,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
               <tr><td data-en="“I didn&#x27;t get the file”" data-zh="用户说“没收到”"></td><td data-en="Size over 30 MB, or the path is outside what your sender allows" data-zh="超过 30 MB，或路径不在发送方允许的范围内"></td><td data-en="Check size first, then the upload response — not the chat settings" data-zh="先查体积，再查上传返回体，不要从会话设置查起"></td></tr>
               <tr><td data-en="99992402 every time to the same target" data-zh="同一目标每次都 99992402"></td><td data-en="receive_id_type=thread_id" data-zh="用了 receive_id_type=thread_id"></td><td data-en="Switch to reply + reply_in_thread" data-zh="改成 reply + reply_in_thread"></td></tr>
               <tr><td data-en="99992402 occasionally" data-zh="偶发 99992402"></td><td data-en="API/SDK side flakiness — content has nothing to do with it" data-zh="接口/SDK 侧抖动，与消息内容无关"></td><td data-en="Retry once via direct REST; do not rewrite the message" data-zh="直连 REST 重发一次；不要改写内容"></td></tr>
+              <tr><td data-en="230055 when sending voice" data-zh="发语音回 230055"></td><td data-en="Uploaded as opus but sent as msg_type=media" data-zh="上传按 opus，但发消息用的 msg_type=media"></td><td data-en="Send voice as msg_type=audio; media is video" data-zh="语音要用 msg_type=audio；media 是视频"></td></tr>
               <tr><td data-en="Voice message rejected with 400" data-zh="发语音回 400"></td><td data-en="file_name is .mp3 while file_type=opus" data-zh="file_type=opus 但文件名是 .mp3"></td><td data-en="Rename to .opus after transcoding" data-zh="转码后把文件名也改成 .opus"></td></tr>
               <tr><td data-en="A long report arrives as one paragraph" data-zh="长报告变成一大坨"></td><td data-en="Any markdown hint makes the message a post; lists get flattened" data-zh="任意 markdown 痕迹都会转成 post；列表被压平"></td><td data-en="Put the body in a doc, keep the message to three lines" data-zh="正文写文档，消息只留三行"></td></tr>
               <tr><td data-en="Table shows asterisks" data-zh="表格里出现星号"></td><td data-en="Markdown inside a cell" data-zh="单元格里写了 markdown"></td><td data-en="Strip formatting inside cells" data-zh="去掉格子里的格式标记"></td></tr>
@@ -433,7 +438,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
           <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
         </section>
 
-        <p class="footer" data-en="feishu-message-limits · v1.0.3 · MIT" data-zh="feishu-message-limits · v1.0.3 · MIT"></p>
+        <p class="footer" data-en="feishu-message-limits · v1.1.0 · MIT" data-zh="feishu-message-limits · v1.1.0 · MIT"></p>
       </main>
     </div>
   </div>

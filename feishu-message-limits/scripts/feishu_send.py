@@ -5,16 +5,21 @@
   feishu_send.py <文件> <chat_id> [--as image|file|video|audio]
                  [--thread omt_xxx | --reply-to om_xxx]
                  [--env <env文件>] [--dry-run] [--upload-only]
+                 [--max-audio-sec 60] [--allow-unknown-duration]
 
-凭据
-  环境变量 FEISHU_APP_ID / FEISHU_APP_SECRET；也可以用 --env 指向含这两行的文件。
+凭据 / 环境
+  FEISHU_APP_ID / FEISHU_APP_SECRET   必需（或 --env 指向含这两行的文件）
+  FEISHU_BASE_URL                     可选，默认 https://open.feishu.cn/open-apis
+                                      国际版 Lark 用 https://open.larksuite.com/open-apis
 
-为什么要这个脚本（每条都是实测踩过的）
-  * 图片走 /im/v1/images，文件走 /im/v1/files，两个接口不能混用
-  * 语音的 file_name 必须是 .opus，否则 400；file_type=opus
-  * 单个文件上限 30 MB，超了上传接口回 234006；网关侧表现为空响应
+为什么要有这个脚本（每条都对应一次实测或一次官方文档核对）
+  * 图片走 /im/v1/images（≤10 MB），文件走 /im/v1/files（≤30 MB），两个接口不能混用
+  * 语音 msg_type 是 "audio"；"media" 是视频（用错会撞 230055：上传类型与消息类型不匹配）
+  * 语音必须 file_type=opus，且 file_name 以 .opus 结尾（否则 HTTP 400）
+  * 上传时带 duration（毫秒），否则播放器显示不出时长
   * receive_id_type 不接受 thread_id（99992402）；话题内只能 reply + reply_in_thread
-  * 发完要回读列表核对，msg_type=file 才对得上；媒体消息在列表里显示 nonsupport 是正常的
+  * 官方 IM 文档没有「语音 ≤60 秒」这一条：60 秒是本脚本的自设上限，可用 --max-audio-sec 改
+  * 发完回读列表核对；媒体消息在列表里显示 nonsupport 属正常
 """
 from __future__ import annotations
 
@@ -24,13 +29,17 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
-BASE = "https://open.feishu.cn/open-apis"
-MAX_BYTES = 30 * 1024 * 1024
-AUDIO_MAX_SEC = 60
+DEFAULT_BASE = "https://open.feishu.cn/open-apis"
+IMAGE_MAX = 10 * 1024 * 1024      # 官方：图片 ≤10 MB，且不能是 0 字节
+FILE_MAX = 30 * 1024 * 1024       # 官方：文件 ≤30 MB，且不能是空文件
+MIN_INTERVAL = 1 / 5              # 自设 ≤5 QPS（官方上限 50 QPS，这里保守限速）
+
+_last_call = 0.0
 
 
 def die(msg: str, code: int = 1):
@@ -48,15 +57,21 @@ def load_env(path: str | None):
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+def base_url() -> str:
+    return (os.environ.get("FEISHU_BASE_URL") or DEFAULT_BASE).rstrip("/")
+
+
+def throttle():
+    global _last_call
+    wait = MIN_INTERVAL - (time.monotonic() - _last_call)
+    if wait > 0:
+        time.sleep(wait)
+    _last_call = time.monotonic()
+
+
 def http(method: str, url: str, token: str | None = None, body: dict | None = None,
-         files: dict | None = None, dry_run: bool = False):
-    if dry_run:
-        print(f"[dry-run] {method} {url}")
-        if body is not None:
-            print("[dry-run] body:", json.dumps(body, ensure_ascii=False)[:400])
-        if files:
-            print("[dry-run] files:", {k: (v[0] if isinstance(v, tuple) else v) for k, v in files.items()})
-        return {}
+         files: dict | None = None):
+    throttle()
     headers = {}
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -94,15 +109,15 @@ def http(method: str, url: str, token: str | None = None, body: dict | None = No
 def token(dry_run: bool = False) -> str:
     app_id, secret = os.environ.get("FEISHU_APP_ID"), os.environ.get("FEISHU_APP_SECRET")
     if dry_run:
-        # dry-run 只打印请求，不碰网络——没配凭据也能先看形状
         print("[dry-run] POST /auth/v3/tenant_access_token/internal")
         if not app_id or not secret:
-            print("[dry-run] 提示：当前没有 FEISHU_APP_ID / FEISHU_APP_SECRET，真实发送前要补上")
+            print("[dry-run] 提示：未设置 FEISHU_APP_ID / FEISHU_APP_SECRET，真实发送前要补上")
         return "DRY-RUN-TOKEN"
     if not app_id or not secret:
         die("缺 FEISHU_APP_ID / FEISHU_APP_SECRET（环境变量或 --env 文件）")
-    # 注意：token 接口把 tenant_access_token 放在**顶层**，不在 data 里
-    req = urllib.request.Request(f"{BASE}/auth/v3/tenant_access_token/internal",
+    # token 接口把 tenant_access_token 放在顶层，不在 data 里
+    throttle()
+    req = urllib.request.Request(f"{base_url()}/auth/v3/tenant_access_token/internal",
                                  data=json.dumps({"app_id": app_id, "app_secret": secret}).encode(),
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -125,26 +140,32 @@ def kind_of(path: str, forced: str | None) -> str:
     return "file"
 
 
-def to_opus(path: str) -> str:
-    out = os.path.join(tempfile.mkdtemp(), os.path.splitext(os.path.basename(path))[0] + ".opus")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "24000",
-                    "-c:a", "libopus", "-b:a", "48k", out], check=True)
-    return out
-
-
-def audio_seconds(path: str) -> float:
+def probe_seconds(path: str) -> float | None:
+    """读时长；ffprobe 缺失或读不出时返回 None，由调用方决定报错还是放行。"""
     try:
         out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                               "-of", "csv=p=0", path], capture_output=True, text=True, check=True).stdout
-        return float(out.strip())
-    except Exception:
-        return 0.0
+        val = float(out.strip())
+        return val if val > 0 else None
+    except Exception:  # noqa: BLE001 —— ffprobe 缺失、文件损坏都落这里
+        return None
+
+
+def to_opus(path: str) -> str:
+    out = os.path.join(tempfile.mkdtemp(), os.path.splitext(os.path.basename(path))[0] + ".opus")
+    proc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "24000",
+                           "-c:a", "libopus", "-b:a", "48k", out],
+                          capture_output=True, text=True)
+    if proc.returncode != 0 or not os.path.isfile(out):
+        tail = (proc.stderr or "").strip().splitlines()
+        die("转码 opus 失败" + (f"：{tail[-1][:200]}" if tail else "") + "——确认源文件是有效音频，或用 --as file 直接发文件")
+    return out
 
 
 def latest_in_thread(token_: str, thread_id: str) -> str:
     q = urllib.parse.urlencode({"container_id_type": "thread", "container_id": thread_id,
                                 "sort_type": "ByCreateTimeDesc", "page_size": 1})
-    data = http("GET", f"{BASE}/im/v1/messages?{q}", token_)
+    data = http("GET", f"{base_url()}/im/v1/messages?{q}", token_)
     items = data.get("items") or []
     if not items:
         die(f"话题 {thread_id} 里取不到锚点消息（可能是权限 230027，或话题为空）")
@@ -159,71 +180,118 @@ def main():
     ap.add_argument("--thread")
     ap.add_argument("--reply-to")
     ap.add_argument("--env")
-    ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--upload-only", action="store_true", help="只上传拿 key，不发消息（用于验证凭据与接口）")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="只打印上传与发送两个请求，不读文件内容、不联网；体积检查仍然生效")
+    ap.add_argument("--upload-only", action="store_true", help="只上传拿 key，不发消息")
+    ap.add_argument("--max-audio-sec", type=float, default=60.0,
+                    help="语音自设上限（秒），默认 60；官方 IM 文档没有这条限制")
+    ap.add_argument("--allow-unknown-duration", action="store_true",
+                    help="读不出时长时仍然发送（默认报错，避免静默跳过上限）")
     a = ap.parse_args()
 
     load_env(a.env)
     if not os.path.isfile(a.file):
         die(f"文件不存在：{a.file}")
-    size = os.path.getsize(a.file)
-    if size > MAX_BYTES:
-        die(f"文件 {size/1048576:.1f} MB 超过飞书 30 MB 上限（234006）——压缩、分卷或改用共享盘")
     kind = kind_of(a.file, a.forced)
 
-    opus = None
+    # 体积：图片 10 MB、文件 30 MB（官方两个不同的上限）；dry-run 也照样查
+    size = os.path.getsize(a.file)
+    cap = IMAGE_MAX if kind == "image" else FILE_MAX
+    if size == 0:
+        print("FAIL 0 字节文件飞书拒收", file=sys.stderr)
+        raise SystemExit(1)
+    if size > cap:
+        die(f"{kind} 文件 {size/1048576:.1f} MB 超过上游上限 {cap//1048576} MB"
+            f"（官方：图片 10 MB / 文件 30 MB）——压缩、分卷或改用共享盘/网盘")
+
+    duration_ms = 0
+    upload_path, upload_name, file_type = a.file, os.path.basename(a.file), "stream"
+
     if kind == "audio":
-        secs = audio_seconds(a.file)          # 先判时长，别白转一遍 75 秒的音频
-        if secs > AUDIO_MAX_SEC:
-            die(f"单条语音 {secs:.0f}s 超过 60s 上限——切段，或改发文件")
-        if os.path.splitext(a.file)[1].lower() != ".opus":
-            print("• 非 opus，转码中…")
-            opus = to_opus(a.file) if not a.dry_run else a.file.replace(os.path.splitext(a.file)[1], ".opus")
+        secs = probe_seconds(a.file)
+        if secs is None:
+            if not a.allow_unknown_duration:
+                die("读不出音频时长（缺 ffprobe 或文件异常）——装 ffprobe，或加 --allow-unknown-duration 明确放行")
         else:
-            opus = a.file
+            if secs > a.max_audio_sec:
+                die(f"语音 {secs:.0f}s 超过自设上限 {a.max_audio_sec:.0f}s——切段，或改发文件（--max-audio-sec 可调）")
+            duration_ms = int(secs * 1000)
+        file_type = "opus"
+        if os.path.splitext(a.file)[1].lower() == ".opus":
+            upload_name = os.path.basename(a.file)
+        elif a.dry_run:
+            upload_name = os.path.splitext(os.path.basename(a.file))[0] + ".opus"
+        else:
+            print("• 非 opus，转码中…")
+            upload_path = to_opus(a.file)
+            upload_name = os.path.basename(upload_path)
+    elif kind == "video":
+        file_type = "mp4"
+        secs = probe_seconds(a.file)
+        if secs:
+            duration_ms = int(secs * 1000)
 
     tok = token(a.dry_run)
+    base = base_url()
 
     if kind == "image":
-        raw = open(a.file, "rb").read()
-        data = http("POST", f"{BASE}/im/v1/images", tok,
-                    files={"image_type": "message", "image": (os.path.basename(a.file), raw, "application/octet-stream")},
-                    dry_run=a.dry_run)
-        key = data.get("image_key", "DRY-RUN-IMAGE-KEY")
-        msg_content, msg_type = {"image_key": key}, "image"
+        if a.dry_run:
+            print(f"[dry-run] POST {base}/im/v1/images")
+            print("[dry-run] files:", {"image_type": "message", "image": os.path.basename(a.file)})
+            key, msg_type, content = "DRY-RUN-IMAGE-KEY", "image", {"image_key": "DRY-RUN-IMAGE-KEY"}
+        else:
+            raw = open(a.file, "rb").read()
+            data = http("POST", f"{base}/im/v1/images", tok,
+                        files={"image_type": "message",
+                               "image": (os.path.basename(a.file), raw, "application/octet-stream")})
+            key = data.get("image_key", "")
+            msg_type, content = "image", {"image_key": key}
     else:
-        file_type = {"video": "mp4", "audio": "opus"}.get(kind, "stream")
-        src = opus or a.file
-        name = os.path.basename(src)
-        raw = open(src, "rb").read()
-        data = http("POST", f"{BASE}/im/v1/files", tok,
-                    files={"file_type": file_type, "file_name": name,
-                           "file": (name, raw, "application/octet-stream")},
-                    dry_run=a.dry_run)
-        key = data.get("file_key", "DRY-RUN-FILE-KEY")
-        msg_content = {"file_key": key}
-        msg_type = "media" if kind in ("video", "audio") else "file"
+        fields = {"file_type": file_type, "file_name": upload_name}
+        if duration_ms:
+            fields["duration"] = str(duration_ms)
+        if a.dry_run:
+            shown = {k: v for k, v in fields.items() if k != "file_name"}
+            shown["file"] = upload_name
+            print(f"[dry-run] POST {base}/im/v1/files")
+            print("[dry-run] files:", shown)
+            key = "DRY-RUN-FILE-KEY"
+        else:
+            raw = open(upload_path, "rb").read()
+            data = http("POST", f"{base}/im/v1/files", tok,
+                        files={**fields, "file": (upload_name, raw, "application/octet-stream")})
+            key = data.get("file_key", "")
+        # 语音是 audio，视频才是 media —— 用错会撞 230055
+        msg_type = {"audio": "audio", "video": "media"}.get(kind, "file")
+        content = {"file_key": key}
 
-    if a.upload_only or a.dry_run:
-        print(f"ok {kind} 上传{'（dry-run）' if a.dry_run else '成功'}：key={key}")
+    if a.upload_only:
+        print(f"ok {kind} 上传成功：key={key}（msg_type 将是 {msg_type}，未发送）")
         return
 
-    content = json.dumps(msg_content, ensure_ascii=False)
+    content_json = json.dumps(content, ensure_ascii=False)
     if a.thread or a.reply_to:
-        anchor = a.reply_to or latest_in_thread(tok, a.thread)
-        data = http("POST", f"{BASE}/im/v1/messages/{anchor}/reply", tok,
-                    body={"msg_type": msg_type, "content": content})
-        where = f"话题 {a.thread or anchor}"
+        anchor = a.reply_to or (None if a.dry_run else latest_in_thread(tok, a.thread))
+        send_url = f"{base}/im/v1/messages/{anchor or '<话题最新一条>'}/reply"
+        send_body = {"msg_type": msg_type, "content": content_json, "reply_in_thread": True}
     else:
-        data = http("POST", f"{BASE}/im/v1/messages?receive_id_type=chat_id", tok,
-                    body={"receive_id": a.chat_id, "msg_type": msg_type, "content": content})
-        where = f"会话 {a.chat_id}"
-    print(f"ok 已发送到{where}：message_id={data.get('message_id')} thread_id={data.get('thread_id')}")
+        send_url = f"{base}/im/v1/messages?receive_id_type=chat_id"
+        send_body = {"receive_id": a.chat_id, "msg_type": msg_type, "content": content_json}
+
+    if a.dry_run:
+        print(f"[dry-run] POST {send_url}")
+        print("[dry-run] body:", json.dumps(send_body, ensure_ascii=False))
+        print("ok dry-run：上面两个请求就是真实发送的形状")
+        return
+
+    data = http("POST", send_url, tok, body=send_body)
+    print(f"ok 已发送：message_id={data.get('message_id')} "
+          f"thread_id={data.get('thread_id') or '-'} msg_type={msg_type}")
 
     # 回读核对：列表里看到预期 msg_type 才算落地（媒体消息显示 nonsupport 属正常）
     q = urllib.parse.urlencode({"container_id_type": "chat", "container_id": a.chat_id,
                                 "sort_type": "ByCreateTimeDesc", "page_size": 3})
-    tail = http("GET", f"{BASE}/im/v1/messages?{q}", tok).get("items") or []
+    tail = http("GET", f"{base}/im/v1/messages?{q}", tok).get("items") or []
     print("回读最近 3 条：" + ", ".join(f"{m.get('msg_type')}/{m.get('message_id','')[-6:]}" for m in tail))
 
 

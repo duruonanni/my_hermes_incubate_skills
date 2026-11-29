@@ -4,7 +4,7 @@
 
 - 人读版（中英双语）：[`feishu-message-limits.html`](feishu-message-limits.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.0.3**
+- 版本：**1.1.0**
 
 ## 装
 
@@ -21,7 +21,12 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 
 只需要 Python ≥3.9，没有第三方依赖；发语音才需要 ffmpeg。
 
-**方式二若停在 `Fetching:` 不动**：那是 skills hub 的源不可达（本机实测 `clawhub.dev` 超时，GitHub 本身 0.6 秒可达），不是这个包的问题——换方式一即可。
+**方式二的两个注意点**
+
+- 若停在 `Fetching:` 不动：那是 skills hub 的源不可达（本机实测 `clawhub.dev` 超时，GitHub 本身 0.6 秒可达），不是这个包的问题——换方式一。
+- `--force`：本包脚本会调外部 HTTP 接口与 ffmpeg 子进程，Hermes 的安装安全扫描会把这类包判成 high-risk，不加 `--force` 会被拦下。扫描拦的是**能力**不是恶意行为；代码只有两个脚本，可自行通读。
+
+国际版 Lark：设 `FEISHU_BASE_URL=https://open.larksuite.com/open-apis`。
 
 ## 两样东西，别混
 
@@ -38,7 +43,7 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 
 | 数值 | 含义 |
 |---|---|
-| 11 | 条可复现的硬限制 |
+| 14 | 条可复现的硬限制 |
 | 30 MB | 单文件上限 |
 | 60 s | 单条语音上限 |
 | 0 | 额外 Python 依赖 |
@@ -51,17 +56,20 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 
 | 限制 | 表现 | 修法 |
 |---|---|---|
-| 单文件 ≤30 MB | 234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError | 压缩、分卷（每卷 <25 MB 留余量）、或改用共享盘 |
-| 机器人下载也有限额 | 234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行 | 让用户走共享盘或压缩拆分；先确认文件到底有没有落地 |
-| receive_id_type 取值 | 传 thread_id → 99992402 field validation failed，每次都失败 | 用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息 |
-| 读话题历史 | 群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读 | 发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史 |
+| 图片 ≤ 10 MB（官方） | 图片上限是 10 MB，且不能是 0 字节 | 压缩，或当文件发（文件上限 30 MB） |
+| 文件 ≤ 30 MB（官方） | 234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError | 分卷（每卷 <25 MB）或改用共享盘 |
+| 机器人下载限额 100 MB | 234037 官方文档写明 100 MB 上限；SDK 侧通常只在 DEBUG 日志留一行 | 走共享盘或拆分；先确认文件到底有没有落地 |
+| receive_id_type 取值 | 传 thread_id → 99992402，每次都失败 | 用 reply 接口 + reply_in_thread: true |
+| 读话题历史 | 群话题回 230027（要 im:message.group_msg）；DM 话题通常能读 | 发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史 |
+| 语音的 msg_type 是 audio | 语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055 | 按类型分派：语音 audio、视频 media |
 | 语音必须是 .opus | 文件名 xxx.mp3 配 file_type=opus → HTTP 400 | 先转码，上传名也改成 .opus |
-| 单条语音 ≤60 秒 | 更长的会被拒或播不全 | 切段，或改发文件 |
-| 图片和文件是两个接口 | 图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key | 按类型分派，不要用一个上传函数通吃 |
+| 上传带 duration | 上传接口接受 duration（毫秒）；不传则播放器显示不出时长 | 用 ffprobe 读出时长后传进去 |
+| 语音时长：本项目自设 60 秒 | 官方 IM 文档没有语音时长限制；60 秒是本脚本自设上限 | 用 --max-audio-sec 调，或切段/改发文件 |
+| 两个上传接口 | 图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key | 按类型分派，不要一个函数通吃 |
 | markdown 会被识别成 post | 单个换行变软换行，短横线列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
-| 表格单元格 | 格子里写加粗、反引号或链接会原样显示或把整行拆坏 | 单元格纯文本，强调写在表格外，≤4 列 |
-| 表格列数 | ≥5 列在手机上要横向滚动 | 控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列） |
-| 话题标题与头像 | GET/PATCH /im/v1/threads/<id> 返回 404 page not found——端点不存在 | 没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群 |
+| 表格单元格 | 格子里写加粗、反引号或链接会原样显示或把整行拆坏 | 单元格纯文本，强调写在表格外 |
+| 表格列数 | ≥5 列在手机上要横向滚动 | ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列） |
+| 话题标题与头像 | GET/PATCH /im/v1/threads/<id> 返回 404 page not found——端点不存在 | 没有接口可改：标题=首条正文，头像=首条发送者。要固定名字就用独立群 |
 
 ## 3. 开工前准备
 
@@ -73,6 +81,7 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 | 目标 id | 发会话要 chat_id（oc_…）；在话题里回要消息 id 或话题 id |
 | 运行环境 | Python ≥3.9，只用标准库；仅在发语音时需要 ffmpeg/ffprobe |
 | 禁止事项 | 把凭据写进脚本、日志或提交记录 |
+| 接口地址（国际版） | FEISHU_BASE_URL 可选，默认 https://open.feishu.cn/open-apis；国际版 Lark 用 https://open.larksuite.com/open-apis |
 
 ### 3.2 先体检
 
@@ -122,6 +131,7 @@ GET /open-apis/im/v1/messages?container_id_type=chat&container_id=<chat_id>&sort
 | 用户说“没收到” | 超过 30 MB，或路径不在发送方允许的范围内 | 先查体积，再查上传返回体，不要从会话设置查起 |
 | 同一目标每次都 99992402 | 用了 receive_id_type=thread_id | 改成 reply + reply_in_thread |
 | 偶发 99992402 | 接口/SDK 侧抖动，与消息内容无关 | 直连 REST 重发一次；不要改写内容 |
+| 发语音回 230055 | 上传按 opus，但发消息用的 msg_type=media | 语音要用 msg_type=audio；media 是视频 |
 | 发语音回 400 | file_type=opus 但文件名是 .mp3 | 转码后把文件名也改成 .opus |
 | 长报告变成一大坨 | 任意 markdown 痕迹都会转成 post；列表被压平 | 正文写文档，消息只留三行 |
 | 表格里出现星号 | 单元格里写了 markdown | 去掉格子里的格式标记 |
