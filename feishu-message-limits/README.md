@@ -4,7 +4,7 @@
 
 - 人读版（中英双语）：[`feishu-message-limits.html`](feishu-message-limits.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.0.2**
+- 版本：**1.0.3**
 
 ## 装
 
@@ -60,6 +60,7 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 | 图片和文件是两个接口 | 图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key | 按类型分派，不要用一个上传函数通吃 |
 | markdown 会被识别成 post | 单个换行变软换行，短横线列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
 | 表格单元格 | 格子里写加粗、反引号或链接会原样显示或把整行拆坏 | 单元格纯文本，强调写在表格外，≤4 列 |
+| 表格列数 | ≥5 列在手机上要横向滚动 | 控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列） |
 | 话题标题与头像 | GET/PATCH /im/v1/threads/<id> 返回 404 page not found——端点不存在 | 没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群 |
 
 ## 3. 开工前准备

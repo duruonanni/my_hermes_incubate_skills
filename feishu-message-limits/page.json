@@ -9,143 +9,584 @@
   "meta_title": "目录",
   "nav_title": "飞书消息",
   "meta": [
-    ["Limits", "硬限制", "11 条", "11 条"],
-    ["File cap", "单文件上限", "30 MB", "30 MB"],
-    ["Audio cap", "单条语音", "60 s", "60 s"],
-    ["Version", "版本", "{{VERSION}}", "{{VERSION}}"]
+    [
+      "Limits",
+      "硬限制",
+      "11 条",
+      "11 条"
+    ],
+    [
+      "File cap",
+      "单文件上限",
+      "30 MB",
+      "30 MB"
+    ],
+    [
+      "Audio cap",
+      "单条语音",
+      "60 s",
+      "60 s"
+    ],
+    [
+      "Version",
+      "版本",
+      "{{VERSION}}",
+      "{{VERSION}}"
+    ]
   ],
   "footer": "feishu-message-limits · v{{VERSION}} · MIT",
   "version_from": "SKILL.md",
   "sections": [
     {
       "id": "what",
-      "nav": {"en": "1. What it does", "zh": "1. 它做什么"},
-      "title": {"en": "1. What it does", "zh": "1. 它做什么"},
+      "nav": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
+      "title": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
       "blocks": [
-        {"type": "p", "text": {
-          "en": "Feishu's IM API has a set of hard limits that are not permission problems. Each one has an error code you can reproduce and exactly one right fix. This package collects them in one table, plus a sender script that enforces them so you do not find out in production.",
-          "zh": "飞书 IM API 有一组硬限制，它们不是权限问题。每条都有可复现的错误码，也只有一个正确修法。这个包把它们收成一张表，外加一个把这些限制写进代码的发送脚本，免得你在线上才发现。"}},
-        {"type": "kpi", "items": [
-          ["11", "documented hard limits", "条可复现的硬限制"],
-          ["30 MB", "per file, hard cap", "单文件上限"],
-          ["60 s", "per voice message", "单条语音上限"],
-          ["0", "extra python deps", "额外 Python 依赖"]
-        ]},
-        {"type": "callout", "kind": "warn", "title": {"en": "Errors point the wrong way", "zh": "报错普遍指错方向"},
-         "body": {"en": "A 30 MB overflow can surface as an empty response, a 234037 download limit shows up only in DEBUG logs, and thread_id misuse returns a generic field-validation error. Reading the message literally sends you after tokens and permissions that are fine.",
-          "zh": "30 MB 超限可能只表现为空响应；234037 这类下载上限只在 DEBUG 日志里留一行；话题 id 用错只回一个笼统的字段校验错误。照报错字面去查 token 和权限，会查很久，而那两样都是好的。"}}
+        {
+          "type": "p",
+          "text": {
+            "en": "Feishu's IM API has a set of hard limits that are not permission problems. Each one has an error code you can reproduce and exactly one right fix. This package collects them in one table, plus a sender script that enforces them so you do not find out in production.",
+            "zh": "飞书 IM API 有一组硬限制，它们不是权限问题。每条都有可复现的错误码，也只有一个正确修法。这个包把它们收成一张表，外加一个把这些限制写进代码的发送脚本，免得你在线上才发现。"
+          }
+        },
+        {
+          "type": "kpi",
+          "items": [
+            [
+              "11",
+              "documented hard limits",
+              "条可复现的硬限制"
+            ],
+            [
+              "30 MB",
+              "per file, hard cap",
+              "单文件上限"
+            ],
+            [
+              "60 s",
+              "per voice message",
+              "单条语音上限"
+            ],
+            [
+              "0",
+              "extra python deps",
+              "额外 Python 依赖"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Errors point the wrong way",
+            "zh": "报错普遍指错方向"
+          },
+          "body": {
+            "en": "A 30 MB overflow can surface as an empty response, a 234037 download limit shows up only in DEBUG logs, and thread_id misuse returns a generic field-validation error. Reading the message literally sends you after tokens and permissions that are fine.",
+            "zh": "30 MB 超限可能只表现为空响应；234037 这类下载上限只在 DEBUG 日志里留一行；话题 id 用错只回一个笼统的字段校验错误。照报错字面去查 token 和权限，会查很久，而那两样都是好的。"
+          }
+        }
       ]
     },
     {
       "id": "walls",
-      "nav": {"en": "2. The walls", "zh": "2. 会撞到的墙"},
-      "title": {"en": "2. The walls", "zh": "2. 会撞到的墙"},
+      "nav": {
+        "en": "2. The walls",
+        "zh": "2. 会撞到的墙"
+      },
+      "title": {
+        "en": "2. The walls",
+        "zh": "2. 会撞到的墙"
+      },
       "blocks": [
-        {"type": "table",
-         "head": [{"en": "Limit", "zh": "限制"}, {"en": "What you see", "zh": "表现"}, {"en": "Fix", "zh": "修法"}],
-         "rows": [
-           [{"en": "File ≤ 30 MB", "zh": "单文件 ≤30 MB"},
-            {"en": "234006 The file size exceed the max value (via a gateway: empty response, client-side JSONDecodeError)", "zh": "234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"},
-            {"en": "Compress, split into <25 MB parts, or use a shared drive", "zh": "压缩、分卷（每卷 <25 MB 留余量）、或改用共享盘"}],
-           [{"en": "Bot download cap", "zh": "机器人下载也有限额"},
-            {"en": "234037 Downloaded file size exceeds limit; SDK logs it at DEBUG only", "zh": "234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行"},
-            {"en": "Send via shared drive, or compress/split; first confirm whether the file landed at all", "zh": "让用户走共享盘或压缩拆分；先确认文件到底有没有落地"}],
-           [{"en": "receive_id_type set", "zh": "receive_id_type 取值"},
-            {"en": "thread_id → 99992402 field validation failed, every time", "zh": "传 thread_id → 99992402 field validation failed，每次都失败"},
-            {"en": "Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true", "zh": "用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息"}],
-           [{"en": "Reading thread history", "zh": "读话题历史"},
-            {"en": "230027 on group threads (needs im:message.group_msg); DM threads usually read fine", "zh": "群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读"},
-            {"en": "Cache the anchor per (chat_id, thread_id) when sending instead of reading back", "zh": "发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"}],
-           [{"en": "Voice must be .opus", "zh": "语音必须是 .opus"},
-            {"en": "file_name=xxx.mp3 with file_type=opus → HTTP 400", "zh": "文件名 xxx.mp3 配 file_type=opus → HTTP 400"},
-            {"en": "Transcode, and rename the upload to .opus", "zh": "先转码，上传名也改成 .opus"}],
-           [{"en": "Voice ≤ 60 s", "zh": "单条语音 ≤60 秒"},
-            {"en": "Longer clips get rejected or cut", "zh": "更长的会被拒或播不全"},
-            {"en": "Split, or send as a file", "zh": "切段，或改发文件"}],
-           [{"en": "Two upload endpoints", "zh": "图片和文件是两个接口"},
-            {"en": "Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key", "zh": "图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"},
-            {"en": "Dispatch by type instead of one generic upload", "zh": "按类型分派，不要用一个上传函数通吃"}],
-           [{"en": "Markdown sniffing", "zh": "markdown 会被识别成 post"},
-            {"en": "A single newline becomes a soft break and bullet lists collapse into one line", "zh": "单个换行变软换行，短横线列表被合并成一行"},
-            {"en": "Long reports go to a doc; the message carries a link plus three lines", "zh": "长报告写文档，消息只发链接 + 三行结论"}],
-           [{"en": "Table cells", "zh": "表格单元格"},
-            {"en": "Bold, backticks or links inside a cell render literally or break the row", "zh": "格子里写加粗、反引号或链接会原样显示或把整行拆坏"},
-            {"en": "Plain text in cells; put emphasis outside the table; ≤4 columns", "zh": "单元格纯文本，强调写在表格外，≤4 列"}],
-           [{"en": "Thread title & avatar", "zh": "话题标题与头像"},
-            {"en": "GET/PATCH /im/v1/threads/<id> returns 404 page not found — the endpoint does not exist", "zh": "GET/PATCH /im/v1/threads/<id> 返回 404 page not found——端点不存在"},
-            {"en": "Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name", "zh": "没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"}]
-         ]}
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Limit",
+              "zh": "限制"
+            },
+            {
+              "en": "What you see",
+              "zh": "表现"
+            },
+            {
+              "en": "Fix",
+              "zh": "修法"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "File ≤ 30 MB",
+                "zh": "单文件 ≤30 MB"
+              },
+              {
+                "en": "234006 The file size exceed the max value (via a gateway: empty response, client-side JSONDecodeError)",
+                "zh": "234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"
+              },
+              {
+                "en": "Compress, split into <25 MB parts, or use a shared drive",
+                "zh": "压缩、分卷（每卷 <25 MB 留余量）、或改用共享盘"
+              }
+            ],
+            [
+              {
+                "en": "Bot download cap",
+                "zh": "机器人下载也有限额"
+              },
+              {
+                "en": "234037 Downloaded file size exceeds limit; SDK logs it at DEBUG only",
+                "zh": "234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行"
+              },
+              {
+                "en": "Send via shared drive, or compress/split; first confirm whether the file landed at all",
+                "zh": "让用户走共享盘或压缩拆分；先确认文件到底有没有落地"
+              }
+            ],
+            [
+              {
+                "en": "receive_id_type set",
+                "zh": "receive_id_type 取值"
+              },
+              {
+                "en": "thread_id → 99992402 field validation failed, every time",
+                "zh": "传 thread_id → 99992402 field validation failed，每次都失败"
+              },
+              {
+                "en": "Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true",
+                "zh": "用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息"
+              }
+            ],
+            [
+              {
+                "en": "Reading thread history",
+                "zh": "读话题历史"
+              },
+              {
+                "en": "230027 on group threads (needs im:message.group_msg); DM threads usually read fine",
+                "zh": "群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读"
+              },
+              {
+                "en": "Cache the anchor per (chat_id, thread_id) when sending instead of reading back",
+                "zh": "发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"
+              }
+            ],
+            [
+              {
+                "en": "Voice must be .opus",
+                "zh": "语音必须是 .opus"
+              },
+              {
+                "en": "file_name=xxx.mp3 with file_type=opus → HTTP 400",
+                "zh": "文件名 xxx.mp3 配 file_type=opus → HTTP 400"
+              },
+              {
+                "en": "Transcode, and rename the upload to .opus",
+                "zh": "先转码，上传名也改成 .opus"
+              }
+            ],
+            [
+              {
+                "en": "Voice ≤ 60 s",
+                "zh": "单条语音 ≤60 秒"
+              },
+              {
+                "en": "Longer clips get rejected or cut",
+                "zh": "更长的会被拒或播不全"
+              },
+              {
+                "en": "Split, or send as a file",
+                "zh": "切段，或改发文件"
+              }
+            ],
+            [
+              {
+                "en": "Two upload endpoints",
+                "zh": "图片和文件是两个接口"
+              },
+              {
+                "en": "Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key",
+                "zh": "图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"
+              },
+              {
+                "en": "Dispatch by type instead of one generic upload",
+                "zh": "按类型分派，不要用一个上传函数通吃"
+              }
+            ],
+            [
+              {
+                "en": "Markdown sniffing",
+                "zh": "markdown 会被识别成 post"
+              },
+              {
+                "en": "A single newline becomes a soft break and bullet lists collapse into one line",
+                "zh": "单个换行变软换行，短横线列表被合并成一行"
+              },
+              {
+                "en": "Long reports go to a doc; the message carries a link plus three lines",
+                "zh": "长报告写文档，消息只发链接 + 三行结论"
+              }
+            ],
+            [
+              {
+                "en": "Table cells",
+                "zh": "表格单元格"
+              },
+              {
+                "en": "Bold, backticks or links inside a cell render literally or break the row",
+                "zh": "格子里写加粗、反引号或链接会原样显示或把整行拆坏"
+              },
+              {
+                "en": "Plain text in cells; put emphasis outside the table; ≤4 columns",
+                "zh": "单元格纯文本，强调写在表格外，≤4 列"
+              }
+            ],
+            [
+              {
+                "en": "Table width",
+                "zh": "表格列数"
+              },
+              {
+                "en": "≥5 columns needs horizontal scrolling on phones",
+                "zh": "≥5 列在手机上要横向滚动"
+              },
+              {
+                "en": "Keep ≤4 columns; more columns → Card JSON 2.0 table (up to 50)",
+                "zh": "控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"
+              }
+            ],
+            [
+              {
+                "en": "Thread title & avatar",
+                "zh": "话题标题与头像"
+              },
+              {
+                "en": "GET/PATCH /im/v1/threads/<id> returns 404 page not found — the endpoint does not exist",
+                "zh": "GET/PATCH /im/v1/threads/<id> 返回 404 page not found——端点不存在"
+              },
+              {
+                "en": "Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name",
+                "zh": "没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"
+              }
+            ]
+          ]
+        }
       ]
     },
     {
       "id": "prepare",
-      "nav": {"en": "3. Before you start", "zh": "3. 开工前准备"},
-      "title": {"en": "3. Before you start", "zh": "3. 开工前准备"},
+      "nav": {
+        "en": "3. Before you start",
+        "zh": "3. 开工前准备"
+      },
+      "title": {
+        "en": "3. Before you start",
+        "zh": "3. 开工前准备"
+      },
       "blocks": [
-        {"type": "sub", "text": {"en": "3.1 What you need", "zh": "3.1 要什么"}},
-        {"type": "table",
-         "head": [{"en": "Item", "zh": "项"}, {"en": "Requirement", "zh": "要求"}],
-         "rows": [
-           [{"en": "App credentials", "zh": "应用凭据"}, {"en": "A custom app's app_id + app_secret, with im:message:send_as_bot and file upload permission", "zh": "自建应用的 app_id + app_secret，具备发消息与上传文件的权限"}],
-           [{"en": "Target id", "zh": "目标 id"}, {"en": "chat_id (oc_…) for a chat; a message id or thread id when replying inside a thread", "zh": "发会话要 chat_id（oc_…）；在话题里回要消息 id 或话题 id"}],
-           [{"en": "Runtime", "zh": "运行环境"}, {"en": "Python ≥3.9, stdlib only; ffmpeg/ffprobe only for voice", "zh": "Python ≥3.9，只用标准库；仅在发语音时需要 ffmpeg/ffprobe"}],
-           [{"en": "Never do this", "zh": "禁止事项"}, {"en": "Put credentials in the script, a log, or a commit", "zh": "把凭据写进脚本、日志或提交记录"}]
-         ]},
-        {"type": "sub", "text": {"en": "3.2 Check first", "zh": "3.2 先体检"}},
-        {"type": "code", "lang": "bash", "text": "python3 scripts/doctor.py --env .env\n# ok   凭据     app_id=cli_aa… / secret 已设置\n# ok   ffmpeg   /usr/bin/ffmpeg\n# ok   token    取到（有效期约 4926 秒）\n# 结论：环境就绪"}
+        {
+          "type": "sub",
+          "text": {
+            "en": "3.1 What you need",
+            "zh": "3.1 要什么"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Item",
+              "zh": "项"
+            },
+            {
+              "en": "Requirement",
+              "zh": "要求"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "App credentials",
+                "zh": "应用凭据"
+              },
+              {
+                "en": "A custom app's app_id + app_secret, with im:message:send_as_bot and file upload permission",
+                "zh": "自建应用的 app_id + app_secret，具备发消息与上传文件的权限"
+              }
+            ],
+            [
+              {
+                "en": "Target id",
+                "zh": "目标 id"
+              },
+              {
+                "en": "chat_id (oc_…) for a chat; a message id or thread id when replying inside a thread",
+                "zh": "发会话要 chat_id（oc_…）；在话题里回要消息 id 或话题 id"
+              }
+            ],
+            [
+              {
+                "en": "Runtime",
+                "zh": "运行环境"
+              },
+              {
+                "en": "Python ≥3.9, stdlib only; ffmpeg/ffprobe only for voice",
+                "zh": "Python ≥3.9，只用标准库；仅在发语音时需要 ffmpeg/ffprobe"
+              }
+            ],
+            [
+              {
+                "en": "Never do this",
+                "zh": "禁止事项"
+              },
+              {
+                "en": "Put credentials in the script, a log, or a commit",
+                "zh": "把凭据写进脚本、日志或提交记录"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "3.2 Check first",
+            "zh": "3.2 先体检"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "python3 scripts/doctor.py --env .env\n# ok   凭据     app_id=cli_aa… / secret 已设置\n# ok   ffmpeg   /usr/bin/ffmpeg\n# ok   token    取到（有效期约 4926 秒）\n# 结论：环境就绪"
+        }
       ]
     },
     {
       "id": "usage",
-      "nav": {"en": "4. How to use", "zh": "4. 怎么用"},
-      "title": {"en": "4. How to use", "zh": "4. 怎么用"},
+      "nav": {
+        "en": "4. How to use",
+        "zh": "4. 怎么用"
+      },
+      "title": {
+        "en": "4. How to use",
+        "zh": "4. 怎么用"
+      },
       "blocks": [
-        {"type": "p", "text": {"en": "Positional arguments: file, then chat_id. The script picks the upload endpoint by file type, transcodes voice, enforces both caps, and reads the list back after sending.",
-          "zh": "位置参数：文件、chat_id。脚本按文件类型选上传接口、自动转语音、拦体积与时长、发完回读列表核对。"}},
-        {"type": "code", "lang": "bash", "text": "# 文件 / 图片 / 语音\npython3 scripts/feishu_send.py ~/report.pdf oc_CHAT_ID --env .env\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --as image\npython3 scripts/feishu_send.py ~/voice.mp3 oc_CHAT_ID --env .env --as audio\n\n# 话题内：--thread 自动取话题最新一条当锚点（或用 --reply-to 指定）\npython3 scripts/feishu_send.py ~/clip.mp4 oc_CHAT_ID --env .env --thread omt_THREAD_ID\n\n# 只验证上传、不发消息；只打印请求\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --upload-only\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run"},
-        {"type": "p", "text": {"en": "Output on success: the message id, the thread id it landed in, and the last three messages in that chat. That last line is the delivery proof — paste it instead of claiming “sent”.",
-          "zh": "成功时会打印 message_id、落在哪个话题，以及该会话最近三条消息。最后那行就是送达证据——交付时贴它，而不是写“已发送”。"}}
+        {
+          "type": "p",
+          "text": {
+            "en": "Positional arguments: file, then chat_id. The script picks the upload endpoint by file type, transcodes voice, enforces both caps, and reads the list back after sending.",
+            "zh": "位置参数：文件、chat_id。脚本按文件类型选上传接口、自动转语音、拦体积与时长、发完回读列表核对。"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# 文件 / 图片 / 语音\npython3 scripts/feishu_send.py ~/report.pdf oc_CHAT_ID --env .env\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --as image\npython3 scripts/feishu_send.py ~/voice.mp3 oc_CHAT_ID --env .env --as audio\n\n# 话题内：--thread 自动取话题最新一条当锚点（或用 --reply-to 指定）\npython3 scripts/feishu_send.py ~/clip.mp4 oc_CHAT_ID --env .env --thread omt_THREAD_ID\n\n# 只验证上传、不发消息；只打印请求\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --env .env --upload-only\npython3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run"
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "Output on success: the message id, the thread id it landed in, and the last three messages in that chat. That last line is the delivery proof — paste it instead of claiming “sent”.",
+            "zh": "成功时会打印 message_id、落在哪个话题，以及该会话最近三条消息。最后那行就是送达证据——交付时贴它，而不是写“已发送”。"
+          }
+        }
       ]
     },
     {
       "id": "verify",
-      "nav": {"en": "5. Verifying a delivery", "zh": "5. 怎么验证送达"},
-      "title": {"en": "5. Verifying a delivery", "zh": "5. 怎么验证送达"},
+      "nav": {
+        "en": "5. Verifying a delivery",
+        "zh": "5. 怎么验证送达"
+      },
+      "title": {
+        "en": "5. Verifying a delivery",
+        "zh": "5. 怎么验证送达"
+      },
       "blocks": [
-        {"type": "code", "lang": "bash", "text": "GET /open-apis/im/v1/messages?container_id_type=chat&container_id=<chat_id>&sort_type=ByCreateTimeDesc&page_size=3\n# 期望：看到刚发的 msg_type（file / image / media）与正确文件名"},
-        {"type": "callout", "kind": "check", "title": {"en": "nonsupport is normal", "zh": "看到 nonsupport 不是失败"},
-         "body": {"en": "The list endpoint does not decode media bodies, so video and image messages show msg_type=nonsupport there. Judge by the message_id the send call returned, plus the third-party-visible content, not by that field.",
-          "zh": "列表接口不解析媒体体，所以视频/图片消息在列表里显示 nonsupport。判定标准是发送调用返回的 message_id 与用户侧实际看到的内容，不是这个字段。"}}
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "GET /open-apis/im/v1/messages?container_id_type=chat&container_id=<chat_id>&sort_type=ByCreateTimeDesc&page_size=3\n# 期望：看到刚发的 msg_type（file / image / media）与正确文件名"
+        },
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "nonsupport is normal",
+            "zh": "看到 nonsupport 不是失败"
+          },
+          "body": {
+            "en": "The list endpoint does not decode media bodies, so video and image messages show msg_type=nonsupport there. Judge by the message_id the send call returned, plus the third-party-visible content, not by that field.",
+            "zh": "列表接口不解析媒体体，所以视频/图片消息在列表里显示 nonsupport。判定标准是发送调用返回的 message_id 与用户侧实际看到的内容，不是这个字段。"
+          }
+        }
       ]
     },
     {
       "id": "broken",
-      "nav": {"en": "6. Where it breaks", "zh": "6. 会崩的地方"},
-      "title": {"en": "6. Where it breaks", "zh": "6. 会崩的地方"},
+      "nav": {
+        "en": "6. Where it breaks",
+        "zh": "6. 会崩的地方"
+      },
+      "title": {
+        "en": "6. Where it breaks",
+        "zh": "6. 会崩的地方"
+      },
       "blocks": [
-        {"type": "table",
-         "head": [{"en": "Symptom", "zh": "症状"}, {"en": "Real cause", "zh": "真因"}, {"en": "Fix", "zh": "修法"}],
-         "rows": [
-           [{"en": "“I didn't get the file”", "zh": "用户说“没收到”"}, {"en": "Size over 30 MB, or the path is outside what your sender allows", "zh": "超过 30 MB，或路径不在发送方允许的范围内"}, {"en": "Check size first, then the upload response — not the chat settings", "zh": "先查体积，再查上传返回体，不要从会话设置查起"}],
-           [{"en": "99992402 every time to the same target", "zh": "同一目标每次都 99992402"}, {"en": "receive_id_type=thread_id", "zh": "用了 receive_id_type=thread_id"}, {"en": "Switch to reply + reply_in_thread", "zh": "改成 reply + reply_in_thread"}],
-           [{"en": "99992402 occasionally", "zh": "偶发 99992402"}, {"en": "API/SDK side flakiness — content has nothing to do with it", "zh": "接口/SDK 侧抖动，与消息内容无关"}, {"en": "Retry once via direct REST; do not rewrite the message", "zh": "直连 REST 重发一次；不要改写内容"}],
-           [{"en": "Voice message rejected with 400", "zh": "发语音回 400"}, {"en": "file_name is .mp3 while file_type=opus", "zh": "file_type=opus 但文件名是 .mp3"}, {"en": "Rename to .opus after transcoding", "zh": "转码后把文件名也改成 .opus"}],
-           [{"en": "A long report arrives as one paragraph", "zh": "长报告变成一大坨"}, {"en": "Any markdown hint makes the message a post; lists get flattened", "zh": "任意 markdown 痕迹都会转成 post；列表被压平"}, {"en": "Put the body in a doc, keep the message to three lines", "zh": "正文写文档，消息只留三行"}],
-           [{"en": "Table shows asterisks", "zh": "表格里出现星号"}, {"en": "Markdown inside a cell", "zh": "单元格里写了 markdown"}, {"en": "Strip formatting inside cells", "zh": "去掉格子里的格式标记"}]
-         ]}
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Symptom",
+              "zh": "症状"
+            },
+            {
+              "en": "Real cause",
+              "zh": "真因"
+            },
+            {
+              "en": "Fix",
+              "zh": "修法"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "“I didn't get the file”",
+                "zh": "用户说“没收到”"
+              },
+              {
+                "en": "Size over 30 MB, or the path is outside what your sender allows",
+                "zh": "超过 30 MB，或路径不在发送方允许的范围内"
+              },
+              {
+                "en": "Check size first, then the upload response — not the chat settings",
+                "zh": "先查体积，再查上传返回体，不要从会话设置查起"
+              }
+            ],
+            [
+              {
+                "en": "99992402 every time to the same target",
+                "zh": "同一目标每次都 99992402"
+              },
+              {
+                "en": "receive_id_type=thread_id",
+                "zh": "用了 receive_id_type=thread_id"
+              },
+              {
+                "en": "Switch to reply + reply_in_thread",
+                "zh": "改成 reply + reply_in_thread"
+              }
+            ],
+            [
+              {
+                "en": "99992402 occasionally",
+                "zh": "偶发 99992402"
+              },
+              {
+                "en": "API/SDK side flakiness — content has nothing to do with it",
+                "zh": "接口/SDK 侧抖动，与消息内容无关"
+              },
+              {
+                "en": "Retry once via direct REST; do not rewrite the message",
+                "zh": "直连 REST 重发一次；不要改写内容"
+              }
+            ],
+            [
+              {
+                "en": "Voice message rejected with 400",
+                "zh": "发语音回 400"
+              },
+              {
+                "en": "file_name is .mp3 while file_type=opus",
+                "zh": "file_type=opus 但文件名是 .mp3"
+              },
+              {
+                "en": "Rename to .opus after transcoding",
+                "zh": "转码后把文件名也改成 .opus"
+              }
+            ],
+            [
+              {
+                "en": "A long report arrives as one paragraph",
+                "zh": "长报告变成一大坨"
+              },
+              {
+                "en": "Any markdown hint makes the message a post; lists get flattened",
+                "zh": "任意 markdown 痕迹都会转成 post；列表被压平"
+              },
+              {
+                "en": "Put the body in a doc, keep the message to three lines",
+                "zh": "正文写文档，消息只留三行"
+              }
+            ],
+            [
+              {
+                "en": "Table shows asterisks",
+                "zh": "表格里出现星号"
+              },
+              {
+                "en": "Markdown inside a cell",
+                "zh": "单元格里写了 markdown"
+              },
+              {
+                "en": "Strip formatting inside cells",
+                "zh": "去掉格子里的格式标记"
+              }
+            ]
+          ]
+        }
       ]
     },
     {
       "id": "scope",
-      "nav": {"en": "7. Reuse boundaries", "zh": "7. 复用边界"},
-      "title": {"en": "7. Reuse boundaries", "zh": "7. 复用边界"},
+      "nav": {
+        "en": "7. Reuse boundaries",
+        "zh": "7. 复用边界"
+      },
+      "title": {
+        "en": "7. Reuse boundaries",
+        "zh": "7. 复用边界"
+      },
       "blocks": [
-        {"type": "callout", "kind": "check", "title": {"en": "Good for", "zh": "适合"},
-         "body": {"en": "Custom apps sending to chats or threads; one-off scripts that must not fail on size, type or thread rules.", "zh": "自建应用往会话或话题发消息；一次性脚本，不想再被体积、类型、话题规则绊住。"}},
-        {"type": "callout", "kind": "warn", "title": {"en": "Not for", "zh": "不要用于"},
-         "body": {"en": "Mass messaging without consent; distributing media of other people's voices or faces; bypassing tenant policy.", "zh": "未经同意的群发；分发他人声音或人脸的媒体；绕过租户策略。"}},
-        {"type": "p", "text": {"en": "No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument.",
-          "zh": "包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"}}
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "Good for",
+            "zh": "适合"
+          },
+          "body": {
+            "en": "Custom apps sending to chats or threads; one-off scripts that must not fail on size, type or thread rules.",
+            "zh": "自建应用往会话或话题发消息；一次性脚本，不想再被体积、类型、话题规则绊住。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Not for",
+            "zh": "不要用于"
+          },
+          "body": {
+            "en": "Mass messaging without consent; distributing media of other people's voices or faces; bypassing tenant policy.",
+            "zh": "未经同意的群发；分发他人声音或人脸的媒体；绕过租户策略。"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument.",
+            "zh": "包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"
+          }
+        }
       ]
     }
   ]

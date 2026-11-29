@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.0.2
+version: 1.0.3
 author: duruo
 x-source: self-built
 license: MIT
@@ -67,7 +67,7 @@ python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --env .env --upload-only
 python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --dry-run
 ```
 
-脚本内置三件事：30 MB / 60 秒 / 文件名后缀的拦截，语音自动转 opus，发完回读最近 3 条消息核对 `msg_type`。
+脚本内置三件事：30 MB 与 60 秒的前置拦截、语音自动转 opus（文件名同步改 `.opus`）、发完回读最近 3 条消息核对 `msg_type`。
 
 ## 3 排障决策树
 
