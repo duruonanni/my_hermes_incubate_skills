@@ -7,6 +7,11 @@
 # 典型：一份应用状态目录 + systemd 用户单元（单元不在应用目录里，很容易漏）
 BACKUP_SOURCES="$HOME/.config/myapp $HOME/.config/systemd/user"
 
+# 本任务的标签与主机名：backup.sh 打快照、forget、ledger 都用这一组，别只改一边。
+# 同一个仓库要放多个任务时，靠 tag 区分；BACKUP_HOST 默认取 `hostname -s`。
+BACKUP_TAG="daily"
+# BACKUP_HOST="myhost"
+
 # rsync 排除项（按名字匹配，任意层级都生效）
 BACKUP_EXCLUDES=".cache .git node_modules __pycache__ *.sock *.pid"
 
@@ -22,7 +27,9 @@ BACKUP_REPO="rclone:myremote:backup"
 BACKUP_PASS_FILE="$HOME/.config/offsite-backup/restic-password"
 
 # ---- 怎么跑 ----
-# 工作量目录：暂存副本、日志、台账都在这里。暂存要占一份和源同量级的磁盘
+# 工作量目录：暂存副本、日志、台账都在这里。暂存要占一份和源同量级的磁盘。
+# ⚠ 如果 BACKUP_SOURCES 写了整个家目录，必须把 BACKUP_WORK 排除掉
+#   （否则暂存会被自己备份，一轮一轮膨胀）。
 BACKUP_WORK="$HOME/.offsite-backup"
 # copy = 先 rsync 到固定路径再备份（多源、有 sqlite 时必须用这个）
 # direct = 直接备份单个源目录，不复制，省一份磁盘

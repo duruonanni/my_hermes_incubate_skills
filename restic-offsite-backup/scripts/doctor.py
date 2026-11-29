@@ -230,11 +230,18 @@ def main() -> int:
     status = os.path.join(work, "state", "last-status.json")
     if os.path.isfile(unit):
         timeout_s = None
+        loaded = False
         if shutil.which("systemctl"):
-            rc, out = run(["systemctl", "--user", "show", "offsite-backup.service",
-                           "-p", "TimeoutStartUSec", "--value"], timeout=15)
-            if rc == 0:
-                timeout_s = parse_systemd_time(out)
+            # 只有 unit 真被 systemd 加载了，systemctl 给的值才算数；
+            # 没加载时它会回默认的 90s，那不是这个文件里的配置。
+            rc_ls, out_ls = run(["systemctl", "--user", "show", "offsite-backup.service",
+                                 "-p", "LoadState", "--value"], timeout=15)
+            loaded = rc_ls == 0 and out_ls.strip() == "loaded"
+            if loaded:
+                rc, out = run(["systemctl", "--user", "show", "offsite-backup.service",
+                               "-p", "TimeoutStartUSec", "--value"], timeout=15)
+                if rc == 0:
+                    timeout_s = parse_systemd_time(out)
         if timeout_s is None:
             m = re.search(r"^TimeoutStartSec=(.*)$", open(unit, encoding="utf-8", errors="replace").read(), re.M)
             timeout_s = parse_systemd_time(m.group(1)) if m else 90 * 60
@@ -271,22 +278,32 @@ def main() -> int:
             pass
 
     # 定时器与用户管理器：is-enabled 会骗人，is-active 才是真的
+    # 注意分寸：**还没启用定时器**只是提醒（文档第 6 步才 enable，之前跑体检不该报错）；
+    # 已启用却没在跑，才是真的静默停摆。
     if shutil.which("systemctl") and os.path.isfile(unit):
         rc, out = run(["systemctl", "--user", "is-active", "offsite-backup.timer"], timeout=15)
         active = out.strip()
         rc2, out2 = run(["systemctl", "--user", "is-enabled", "offsite-backup.timer"], timeout=15)
         enabled = out2.strip()
-        if active != "active":
-            problems.append(f"定时器状态是 {active or '未知'}（不是 active）：enabled 不代表在跑；"
+        enabled_now = enabled in ("enabled", "enabled-runtime", "static")
+        if active == "active":
+            print(f"ok   定时器     active（enabled={enabled or '?'}）")
+        elif enabled_now:
+            problems.append(f"定时器已启用（{enabled}）但状态是 {active or '未知'}：这就是静默停摆；"
                             f"systemctl --user restart offsite-backup.timer 重新武装")
         else:
-            print(f"ok   定时器     active（enabled={enabled or '?'}）")
-        if shutil.which("loginctl") and hasattr(os, "getuid"):
+            warns.append(f"定时器还没启用（enabled={enabled or 'disabled'}）：按第 6 步 "
+                         f"systemctl --user enable --now offsite-backup.timer；启用前这条只是提醒")
+        if shutil.which("loginctl"):
             rc3, out3 = run(["loginctl", "show-user", os.environ.get("USER", ""),
                              "-p", "Linger", "--value"], timeout=10)
             if rc3 == 0 and out3.strip().lower() not in ("yes", "1"):
-                warns.append("loginctl Linger=no：无桌面机器退出登录后用户级定时器会停；"
-                             "建议 loginctl enable-linger <用户名>，否则「每天都跑」的前提不成立")
+                msg = ("loginctl Linger=no：用户级 --user 单元在会话结束后可能被停；"
+                       "无桌面机器必须 loginctl enable-linger <用户名>，否则「每天都跑」不成立")
+                if enabled_now or active == "active":
+                    problems.append(msg)
+                else:
+                    warns.append(msg)
 
     print("\n已知硬约束（脚本已按这些设计）：")
     for line in ("TimeoutStartSec 必须大于最慢一次备份的 1.5–2 倍，RestartSec 必须大于一次备份耗时",

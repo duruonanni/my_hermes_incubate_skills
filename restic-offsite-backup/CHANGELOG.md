@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 1.0.1 — 2026-11-29
+
+第二轮复审（Grok，审 5372406）后的修正。1.0.0 的 tag 不再移动，这一版单独发。
+
+- **体检结论与安装顺序矛盾**（最要紧）：`doctor.py` 原来把「定时器不是 active」直接当硬缺口，而文档要求
+  「体检到 0 缺口」之后第 6 步才启用定时器 —— 按文档走一定过不了。现在分三段：
+  定时器没启用 = 提醒；已启用却是 inactive = 硬缺口；定时器已启用但 `loginctl Linger=no` = 硬缺口。
+- `install.sh` 结尾的 init 提示补上 `--password-file`（原来只有 `--fix` 那条是对的，这条会 init 出另一份密码）。
+- `backup.sh` 现在读配置里的 `BACKUP_HOST`；之前只有 `ledger.py` 读它，改一边就会对不上。
+- `ledger.py` 单独运行时也带 `PROXY` 了（`run()` 接受 env，`run_restic` 传 `self.env`）。
+- README：删掉重复的「此时应该 0 缺口」（手写区 :40 与生成区说法不一致）、把「方式三」包进代码块
+  （原来 `# 方式三` 会变成一级标题）。
+- 文档补：没有 systemd 时的 crontab 一行；备份整个家目录时必须排除 `BACKUP_WORK`（否则暂存自我备份）；
+  配置模板补 `BACKUP_TAG` / `BACKUP_HOST`。
+- 修掉一条**没用的检查命令**：`grep -c '^keep '` 永远返回 1（restic 打的是 `keep N snapshots:` 这一行），
+  改成 `grep -E '^keep [0-9]+ snapshots'` 并说明怎么读。
+- `install.sh` 缺 rclone 时不再推荐 `apt install rclone`（Debian 13 是 1.60.1，iCloud 要 ≥1.69），改推官方单文件版。
+
 ## 1.0.0 — 2026-11-29
 
 首版。把「每日异地备份」从一套跑在自己机器上的脚本，收成一个能照抄的包。

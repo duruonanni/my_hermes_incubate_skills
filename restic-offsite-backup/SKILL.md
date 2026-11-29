@@ -1,7 +1,7 @@
 ---
 name: restic-offsite-backup
 description: 每日异地增量备份到云盘（restic + rclone）：调度、保留、台账、排障。
-version: 1.0.0
+version: 1.0.1
 author: duruo
 x-source: self-built
 license: MIT
@@ -126,8 +126,9 @@ RestartSec=3600          # 重试间隔必须大于一次备份的真实耗时�
 `--host/--tag` 限定范围，再在范围内 `--group-by ''`。
 
 ```bash
-# 判断分组有没有生效：keep 的行数等于范围内的快照数，就是没删
-restic -r <repo> --password-file <pass> forget --keep-daily 14 --group-by '' --dry-run | grep -c '^keep '
+# 判断分组有没有生效：这行会打印「keep N snapshots」，N 等于范围内的快照总数，就是没删
+restic -r <repo> --password-file <pass> forget --host <host> --tag <tag> \
+  --keep-daily 14 --group-by '' --dry-run | grep -E '^keep [0-9]+ snapshots'
 ```
 
 实验依据（本地仓库，同一台机器，2026-11-29）：三份快照放在**不同路径**时，
@@ -235,7 +236,7 @@ rclone config
 # 3 仓库只 init 一次（密码就用配置里 BACKUP_PASS_FILE 指的那份）
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password init
 
-# 4 体检（此时应该 0 缺口）
+# 4 体检（0 个硬缺口；「定时器还没启用」是一条提醒，第 6 步才启用它）
 python3 scripts/doctor.py
 
 # 5 先看它要做什么，再真跑
@@ -244,6 +245,9 @@ bash scripts/backup.sh
 
 # 6 确认没问题，再交给定时器
 systemctl --user enable --now offsite-backup.timer
+# 无桌面机器还要：loginctl enable-linger <用户名>
+# 没有 systemd 就用 cron（同一条脚本、同一份配置）：
+#   30 3 * * * /usr/bin/env bash <skill目录>/scripts/backup.sh --config <配置文件> >/dev/null 2>&1
 
 # 7 台账（备份脚本末尾会自动跑；也可以手动）
 python3 scripts/ledger.py --init          # 首次：把当前快照登记为基线
@@ -284,9 +288,9 @@ systemctl --user show offsite-backup.service -p Result -p ExecMainStatus --value
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password snapshots | tail -5
 ```
 
-`doctor.py` 把这几条也自动查了：上次成功超过 3 天、定时器不是 active、`loginctl Linger=no`，
-都会报出来（前两条算硬缺口、退出码 1）。无桌面机器没开 linger 时，退出登录后用户级定时器会停 ——
-这是「每天都跑」的前提，不是可选项。
+`doctor.py` 把这几条也自动查了：上次成功超过 3 天、**定时器已启用却不是 active**、以及定时器已启用时的
+`loginctl Linger=no` —— 这三条算硬缺口（退出码 1）。定时器还没启用只算提醒（第 6 步才启用它）。
+无桌面机器没开 linger 时，会话结束后用户级单元会被停 —— 这是「每天都跑」的前提，不是可选项。
 
 台账 `index.html` 里能看到「本次新增/改动/删除」和「按保留策略删掉了哪份」——
 这一页就是给人看的验收证据。
@@ -331,8 +335,9 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 - **不要用于**：把它当唯一副本（异地至少两份）；多机集中编排（用 resticprofile）；
   图形化点选恢复（用 Backrest）；备份别人的机器但没得到授权。
 - **密码与凭据**：仓库密码文件与 `rclone.conf` 都是 600、只放本机；丢了仓库密码就永久打不开。
-  如果 `BACKUP_SOURCES` 写了整个家目录，记得把 `~/.config/rclone`、`~/.config/offsite-backup`
-  这类含凭据的目录排除掉 —— 否则备份本身就成了凭据副本。
+  如果 `BACKUP_SOURCES` 写了整个家目录，必须把 `BACKUP_WORK`（默认 `~/.offsite-backup`）排除掉 ——
+  否则暂存会被自己备份、一轮一轮膨胀；同时把 `~/.config/rclone`、`~/.config/offsite-backup` 也排除，
+  否则备份本身就成了凭据副本。
 - **配置文件的权限边界**：`backup.conf` 是被 bash `source` 的，写成什么就执行什么。
   不要用别人给你的配置；`doctor.py --fix` 只会提示新建密码文件，不会覆盖已有的。
 - **代价**：`STAGE_MODE=copy` 多占一份和源同量级的磁盘（暂存副本），换来多源合并与数据库一致性。

@@ -58,6 +58,8 @@ conf_err() { echo "错误：$*" >&2; exit 2; }
 
 # shellcheck disable=SC1090
 set -a; . "$CONF"; set +a
+# 配置里的 BACKUP_HOST / BACKUP_TAG 必须和 ledger.py 用同一套变量名，否则两边对不上
+[ -n "${BACKUP_HOST:-}" ] && HOST_TAG="$BACKUP_HOST"
 
 export PATH="$HOME/.local/bin:$PATH"
 if [ -n "$PROXY" ]; then

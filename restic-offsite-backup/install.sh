@@ -50,7 +50,7 @@ if [ "$missing" = 1 ]; then
     say ""
     say "先装缺的命令（不需要 root 的可以用官方单文件版）："
     say "  restic  https://restic.net   → 解压后放到 ~/.local/bin"
-    say "  rclone  https://rclone.org   → 同上；或 apt install rclone（需管理员权限）"
+    say "  rclone  https://rclone.org   → 同上（推荐官方单文件版；Debian 13 仓库里是 1.60.1，iCloud 要 ≥1.69）"
     say "  rsync   apt install rsync（需管理员权限）"
     exit 1
 fi
@@ -127,7 +127,7 @@ say ""
 say "下一步："
 say "  1) 改 $CONF（BACKUP_SOURCES / BACKUP_REPO）"
 say "  2) 建 remote：rclone config（名字与 BACKUP_REPO 里的一致）"
-say "  3) 只做一次：restic -r <BACKUP_REPO> init（密码用 $PASS 里的内容）"
+say "  3) 只做一次：restic -r \"<BACKUP_REPO>\" --password-file \"$PASS\" init（密码就用这份文件）"
 say "  4) 复检：python3 scripts/doctor.py --config $CONF"
 say "  5) 手动跑一次：bash scripts/backup.sh --dry-run，再去掉 --dry-run 真跑"
 if [ "$rc" -ne 0 ]; then

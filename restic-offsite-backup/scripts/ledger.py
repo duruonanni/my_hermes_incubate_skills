@@ -52,9 +52,9 @@ def load_conf(path: str) -> dict:
     return conf
 
 
-def run(cmd: list[str], timeout: int = 3600) -> tuple[int, str]:
+def run(cmd: list[str], timeout: int = 3600, env: dict | None = None) -> tuple[int, str]:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
     except FileNotFoundError:
         return 127, f"命令不存在：{cmd[0]}"
@@ -122,7 +122,8 @@ class Env:
         return e
 
     def run_restic(self, *args: str, timeout: int = 3600) -> tuple[int, str]:
-        return run(self.restic_cmd(*args), timeout=timeout)
+        # 带上 PROXY 与 PATH：单独跑 ledger.py 时不依赖外部环境变量
+        return run(self.restic_cmd(*args), timeout=timeout, env=self.env)
 
 
 # ---------------------------------------------------------------- 快照与差异

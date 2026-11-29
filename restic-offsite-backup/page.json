@@ -627,7 +627,7 @@
         {
           "type": "code",
           "lang": "bash",
-          "text": "# 判断保留策略有没有生效：keep 的行数等于范围内的快照数，就是没删\nrestic -r <repo> --password-file <pass> forget --keep-daily 14 --group-by '' --dry-run | grep -c '^keep '\n\n# 慢先量吞吐，别先加超时（35 秒够看数量级）\ntimeout 35 rclone copyto ~/.offsite-backup/probe.bin <remote>:speedtest.bin --stats=10s -v"
+          "text": "# 判断保留策略有没有生效：这行会打印「keep N snapshots」，N 等于范围内快照总数，就是没删\nrestic -r <repo> --password-file <pass> forget --host <host> --tag <tag> \\\n  --keep-daily 14 --group-by '' --dry-run | grep -E '^keep [0-9]+ snapshots'\n\n# 慢先量吞吐，别先加超时（35 秒够看数量级）\ntimeout 35 rclone copyto ~/.offsite-backup/probe.bin <remote>:speedtest.bin --stats=10s -v"
         },
         {
           "type": "callout",
@@ -933,6 +933,23 @@
             "en": "index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field.",
             "zh": "index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"
           }
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
+            "en": "No systemd? cron runs the same script",
+            "zh": "没有 systemd？cron 跑同一个脚本"
+          },
+          "body": {
+            "en": "One crontab line, same config file. On a headless box also run loginctl enable-linger, or the user timer stops when the session ends.",
+            "zh": "一行 crontab、同一份配置。无桌面机器还要 loginctl enable-linger，否则会话结束时用户定时器会被停。"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# crontab -e，每天 03:30\n30 3 * * * /usr/bin/env bash ~/restic-offsite-backup/scripts/backup.sh --config \"$HOME/.config/offsite-backup/backup.conf\" >/dev/null 2>&1"
         }
       ]
     },
