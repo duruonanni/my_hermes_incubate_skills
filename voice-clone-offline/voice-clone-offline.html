@@ -305,7 +305,7 @@
           <dt data-en="Cost" data-zh="成本"></dt>
           <dd data-en="0 per run" data-zh="0 元／次"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.3.1 · verified 2026-11-27" data-zh="1.3.1 · 验证于 2026-11-27"></dd>
+          <dd data-en="1.3.2 · verified 2026-11-27" data-zh="1.3.2 · 验证于 2026-11-27"></dd>
         </dl>
       </aside>
     </header>
@@ -372,7 +372,7 @@
             </thead>
             <tbody>
               <tr><td data-en="i5-8259U · 4 cores / 8 threads · 15 GB · no GPU · Ubuntu" data-zh="i5-8259U · 4 核 8 线程 · 15 GB · 无显卡 · Ubuntu"></td><td data-en="4 physical cores or more; 8 GB RAM; 5 GB free disk; AVX2 required" data-zh="物理核 ≥4；内存 ≥8 GB；可用磁盘 ≥5 GB；必须支持 AVX2"></td></tr>
-              <tr><td data-en="Model 943 MB + frontend 1 GB; peak RAM ~1.5 GB while synthesising" data-zh="模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB"></td><td data-en="A GPU changes nothing: the prebuilt binary has no GPU path" data-zh="有显卡也用不上：预编译二进制没有 GPU 通道"></td></tr>
+              <tr><td data-en="Model 943 MB + frontend 1 GB; peak RAM ~1.5 GB while synthesising" data-zh="模型 943 MB + 前端 1 GB；生成时内存峰值约 1.5 GB"></td><td data-en="The release this Skill installs ships CPU backends only. Upstream cosyvoice.cpp also supports CUDA / Vulkan / Metal / SYCL, but those libraries must be installed separately — and no GPU run has ever been measured here." data-zh="本项目装的发布包只带 CPU 后端；上游 cosyvoice.cpp 也支持 CUDA / Vulkan / Metal / SYCL，需另下对应后端库。作者没在 GPU 上跑过推理，所有实测数字都是 CPU 的"></td></tr>
               <tr><td data-en="RTF 4.5 on one sentence; a 4-minute narration takes 20–35 min" data-zh="单句 RTF 4.5；4 分钟旁白要跑 20–35 分钟"></td><td data-en="Faster CPU only shortens the wait proportionally; it does not change quality" data-zh="更快的 CPU 只是等得短一点，不改变音质"></td></tr>
             </tbody>
           </table>
@@ -496,6 +496,7 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
         <section id="vs-cloud">
           <h2 data-en="7. Local vs cloud" data-zh="7. 和云端复刻比"></h2>
           <p data-en="Local is not the better-sounding option. It is the one where the recording never leaves the machine and reruns are free. Here is the honest comparison, measured on the same reference audio:" data-zh="本地不是效果更好的那一档，它是“录音不出机器、重跑不花钱”的那一档。同一段参考音上的实测对比："></p>
+          <p data-en="“Cloud” here means **Alibaba Cloud Bailian (DashScope) CosyVoice voice cloning**, model `cosyvoice-v3.5-plus`: upload one reference clip → the platform returns a `voice_id` → synthesise with that id from then on. Billed at 1.5 CNY per 10k characters (≈0.045 CNY/min), seconds per sentence. The price: the reference clip goes to Alibaba Cloud, the voice lives on their servers, weights are not downloadable, and it needs the network." data-zh="这里的“云端”特指**阿里云百炼（DashScope）的 CosyVoice 声音复刻**，模型 `cosyvoice-v3.5-plus`：上传一段参考音 → 平台返回一个 `voice_id` → 之后按这个 id 合成。1.5 元/万字符（折算约 0.045 元/分钟），秒级出声。代价是参考音上传到阿里云、音色托管在厂商、权重拿不到、断网不可用。"></p>
           <table>
             <thead>
               <tr><th data-en="" data-zh=""></th><th data-en="Local (this Skill)" data-zh="本地（本 Skill）"></th><th data-en="Cloud cloning" data-zh="云端复刻"></th></tr>
@@ -527,7 +528,7 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
           <p data-en="This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds." data-zh="这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"></p>
         </section>
 
-        <p class="footer" data-en="v1.3.1 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.1 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
+        <p class="footer" data-en="v1.3.2 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.2 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
       </main>
     </div>
   </div>
