@@ -305,7 +305,7 @@
           <dt data-en="Cost" data-zh="成本"></dt>
           <dd data-en="0 per run" data-zh="0 元／次"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.3.0 · verified 2026-11-27" data-zh="1.3.0 · 验证于 2026-11-27"></dd>
+          <dd data-en="1.3.1 · verified 2026-11-27" data-zh="1.3.1 · 验证于 2026-11-27"></dd>
         </dl>
       </aside>
     </header>
@@ -443,9 +443,9 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
 
 # 5. Full episode: script -&gt; track + SRT + timeline
 python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
-  --prompt-en ~/voice-clone/prompts/my-voice-en.gguf \
   --script script.md --out ep01
 #   outputs land in ~/voice-clone/out/rounds/ep01/
+#   只在英文长稿、或混读句崩了要排查时才加 --prompt-en &lt;英文音色&gt;；日常只用一个参考音
 
 # 6. Measure before you trust it
 python3 scripts/measure_timbre.py ~/voice-clone/out/rounds/ep01/full_track.wav</code></pre>
@@ -486,7 +486,7 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
             </thead>
             <tbody>
               <tr><td data-en="Muffled, boxy voice" data-zh="声音发闷、像捂着嘴"></td><td data-en="Phone held too close: near-field effect eats half the 500–2k band (centroid 536 → 370 Hz)" data-zh="手机贴太近：近场效应压掉一半 500–2k（质心 536 → 370 Hz）"></td><td data-en="Re-record 5 cm further back; do not fix with EQ" data-zh="退后 5 cm 重录，别用 EQ 救"></td></tr>
-              <tr><td data-en="Mixed-language sentence smears" data-zh="中英混排句糊掉"></td><td data-en="Language switch inside one sentence; the word after the English term is swallowed" data-zh="同一句里切语种，英文词后面那个词被吞"></td><td data-en="switch reference per sentence: add --prompt-en for lines with Latin letters" data-zh="按句换参考音：含拉丁字母的句子加 --prompt-en"></td></tr>
+              <tr><td data-en="Mixed-language sentence smears" data-zh="中英混排句糊掉"></td><td data-en="Language switch inside one sentence; the word after the English term is swallowed" data-zh="同一句里切语种，英文词后面那个词被吞"></td><td data-en="Fix the reference before switching: use --prompt-en only to diagnose a broken mixed sentence; keep one reference day to day" data-zh="切参考音前先修参考音：混读句崩时才临时开 --prompt-en 定位，定位完修参考音，日常只用单一参考音"></td></tr>
               <tr><td data-en="Voice drifts between batches" data-zh="不同批次音色漂移"></td><td data-en="Reference recorded in pieces, or text not word-for-word" data-zh="参考音分段录，或文本没逐字对齐"></td><td data-en="One take, one transcript, one prompt; then freeze it" data-zh="一次录完、一份逐字文本、一个 prompt，然后冻结"></td></tr>
               <tr><td data-en="Tiny pauses inside a sentence" data-zh="句内冒出短停顿"></td><td data-en="A long sentence is split again by the model, then concatenated" data-zh="长句被模型再切段后直接拼接"></td><td data-en="Keep segments under ~40 chars, or cut the seam" data-zh="单段压到 55 字以内，或把接缝切掉"></td></tr>
             </tbody>
@@ -525,10 +525,9 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
             <p data-en="Someone else&#x27;s voice without written permission; publishing without an AI-generated label; real-time or interactive speech (RTF 4.5)." data-zh="没有书面许可的他人声音；不标 AI 生成的公开发布；实时或交互式语音（RTF 4.5）。"></p>
           </div>
           <p data-en="This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds." data-zh="这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"></p>
-          <p data-en="No audio ships with this pack: no recording, no voice prompt, no sample. The author&#x27;s own voice is deliberately not published." data-zh="包里不带任何音频：没有录音、没有音色 prompt、没有试听。作者本人的声音刻意不公开。"></p>
         </section>
 
-        <p class="footer" data-en="v1.3.0 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.0 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
+        <p class="footer" data-en="v1.3.1 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.1 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
       </main>
     </div>
   </div>
