@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 1.1.1 — 2026-11-29
+
+端到端实测后的收口（1.1.0 只做了上传与 dry-run）：
+
+- 语音真实发送成功并核验：`msg_type=audio`、落在目标话题（`thread_id` 一致）、消息体 `body.content` 含 `"duration":5400`。
+- 图片上限的实测形态补进文档：19.4 MB PNG → `234001 Invalid request param`（不是 234006）。
+- 文件上限实测确认：31 MB → `234006 The file size exceed the max value`。
+- 话题标题/头像不可改实测确认：`GET /im/v1/threads/<id>` → `404 page not found`。
+- markdown 嗅探实测确认：同一会话最近 20 条里 10 条 `post`、10 条 `text`。
+- 限速表述改为「请求间隔 ≥200ms（平均 5 QPS）」：实测 6 次调用 1.00s，滑窗瞬时可能到 6，不写成硬上限。
+
 ## 1.1.0 — 2026-11-29
 
 外部复审（Grok，审 aa9697d）提出的问题，逐条核对后修的：
