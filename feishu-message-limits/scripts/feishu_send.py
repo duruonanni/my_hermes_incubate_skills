@@ -93,11 +93,14 @@ def http(method: str, url: str, token: str | None = None, body: dict | None = No
 
 def token(dry_run: bool = False) -> str:
     app_id, secret = os.environ.get("FEISHU_APP_ID"), os.environ.get("FEISHU_APP_SECRET")
+    if dry_run:
+        # dry-run 只打印请求，不碰网络——没配凭据也能先看形状
+        print("[dry-run] POST /auth/v3/tenant_access_token/internal")
+        if not app_id or not secret:
+            print("[dry-run] 提示：当前没有 FEISHU_APP_ID / FEISHU_APP_SECRET，真实发送前要补上")
+        return "DRY-RUN-TOKEN"
     if not app_id or not secret:
         die("缺 FEISHU_APP_ID / FEISHU_APP_SECRET（环境变量或 --env 文件）")
-    if dry_run:
-        print("[dry-run] POST /auth/v3/tenant_access_token/internal")
-        return "DRY-RUN-TOKEN"
     # 注意：token 接口把 tenant_access_token 放在**顶层**，不在 data 里
     req = urllib.request.Request(f"{BASE}/auth/v3/tenant_access_token/internal",
                                  data=json.dumps({"app_id": app_id, "app_secret": secret}).encode(),

@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.0.2 — 2026-11-29
+
+- `--dry-run` 不再要求凭据：没配 app_id 也能先打印请求形状（真实发送前才校验）。
+- 语音时长检查移到转码之前（见 1.0.1），两条合起来让「先看再跑」成立。
+
 ## 1.0.1 — 2026-11-29
 
 - README 装机改以 `git clone` 为主（实测 1.6 秒），官方 `hermes skills install` 降为方式二；本机实测后者停在 `Fetching:`（`clawhub.dev` 不可达，GitHub API 0.6 秒可达），已在 README 写明这个现象与绕法。

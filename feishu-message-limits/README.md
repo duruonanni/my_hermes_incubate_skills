@@ -4,7 +4,7 @@
 
 - 人读版（中英双语）：[`feishu-message-limits.html`](feishu-message-limits.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.0.0**
+- 版本：**1.0.2**
 
 ## 装
 
