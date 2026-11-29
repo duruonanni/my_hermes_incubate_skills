@@ -3,7 +3,7 @@
 
   python3 scripts/doctor.py                 # 读环境变量
   python3 scripts/doctor.py --env .env      # 读指定 env 文件
-退出码 1 = 有硬缺口（缺凭据 / token 取不到 / 缺 ffmpeg 且要发语音）
+退出码 1 = 有硬缺口（Python <3.9 / 缺凭据 / token 取不到）。ffmpeg 只在发语音时需要，缺了只警告。
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import sys
 import urllib.error
 import urllib.request
 
-BASE = "https://open.feishu.cn/open-apis"
+BASE = (os.environ.get("FEISHU_BASE_URL") or "https://open.feishu.cn/open-apis").rstrip("/")
 problems: list[str] = []
 
 
@@ -47,6 +47,7 @@ def main():
     app_id, secret = os.environ.get("FEISHU_APP_ID"), os.environ.get("FEISHU_APP_SECRET")
     if app_id and secret:
         print(f"ok   凭据     app_id={app_id[:6]}… / secret 已设置")
+        print(f"ok   接口     {BASE}")
     else:
         problems.append("缺 FEISHU_APP_ID / FEISHU_APP_SECRET（环境变量或 --env 文件里）")
 
@@ -76,8 +77,9 @@ def main():
             problems.append(f"token 请求失败：{e}")
 
     print("\n已知硬限制（脚本已内置拦截）：")
-    for line in ("单个文件 ≤30 MB（超了 234006）",
-                 "单条语音 ≤60 秒，file_name 必须 .opus",
+    for line in ("图片 ≤10 MB；文件 ≤30 MB（超了 234006）",
+                 "语音 file_name 必须 .opus、file_type=opus；msg_type 用 audio 不是 media",
+                 "官方没有「语音 ≤60 秒」限制：60 秒是脚本自设上限（--max-audio-sec）",
                  "receive_id_type 不接受 thread_id（99992402）→ 话题内只能 reply + reply_in_thread",
                  "群话题读消息要 im:message.group_msg；自建应用常拿不到（230027）"):
         print("  •", line)

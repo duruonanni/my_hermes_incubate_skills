@@ -5,15 +5,18 @@
   "default_lang": "zh",
   "eyebrow": "Feishu / Lark IM API",
   "title": "飞书发消息：硬限制与错误码",
-  "lead": "不是权限问题的那一类限制。先查表，再写发送代码。",
+  "lead": {
+    "en": "The limits that are not permission problems. Check the table before you write the send code.",
+    "zh": "不是权限问题的那一类限制。先查表，再写发送代码。"
+  },
   "meta_title": "目录",
   "nav_title": "飞书消息",
   "meta": [
     [
       "Limits",
       "硬限制",
-      "11 条",
-      "11 条"
+      "14 条",
+      "14 条"
     ],
     [
       "File cap",
@@ -59,7 +62,7 @@
           "type": "kpi",
           "items": [
             [
-              "11",
+              "14",
               "documented hard limits",
               "条可复现的硬限制"
             ],
@@ -124,63 +127,91 @@
           "rows": [
             [
               {
-                "en": "File ≤ 30 MB",
-                "zh": "单文件 ≤30 MB"
+                "en": "图片 ≤ 10 MB（官方）",
+                "zh": "图片 ≤ 10 MB（官方）"
               },
               {
-                "en": "234006 The file size exceed the max value (via a gateway: empty response, client-side JSONDecodeError)",
+                "en": "The uploaded image size cannot exceed 10 MB (and cannot be 0 bytes).",
+                "zh": "图片上限是 10 MB，且不能是 0 字节"
+              },
+              {
+                "en": "Compress, or send as a file (30 MB cap)",
+                "zh": "压缩，或当文件发（文件上限 30 MB）"
+              }
+            ],
+            [
+              {
+                "en": "文件 ≤ 30 MB（官方）",
+                "zh": "文件 ≤ 30 MB（官方）"
+              },
+              {
+                "en": "234006 The file size exceed the max value; via a gateway this can surface as an empty response",
                 "zh": "234006 超限；经网关时可能只是空响应 + 客户端 JSONDecodeError"
               },
               {
-                "en": "Compress, split into <25 MB parts, or use a shared drive",
-                "zh": "压缩、分卷（每卷 <25 MB 留余量）、或改用共享盘"
+                "en": "Split into <25 MB parts or use a shared drive",
+                "zh": "分卷（每卷 <25 MB）或改用共享盘"
               }
             ],
             [
               {
-                "en": "Bot download cap",
-                "zh": "机器人下载也有限额"
+                "en": "机器人下载限额 100 MB",
+                "zh": "机器人下载限额 100 MB"
               },
               {
-                "en": "234037 Downloaded file size exceeds limit; SDK logs it at DEBUG only",
-                "zh": "234037 下载超限；SDK 侧通常只在 DEBUG 日志留一行"
+                "en": "234037 Downloaded file size exceeds limit — docs state the 100 MB cap; SDK logs it at DEBUG only",
+                "zh": "234037 官方文档写明 100 MB 上限；SDK 侧通常只在 DEBUG 日志留一行"
               },
               {
-                "en": "Send via shared drive, or compress/split; first confirm whether the file landed at all",
-                "zh": "让用户走共享盘或压缩拆分；先确认文件到底有没有落地"
+                "en": "Ask for a shared drive / split; first confirm whether the file landed at all",
+                "zh": "走共享盘或拆分；先确认文件到底有没有落地"
               }
             ],
             [
               {
-                "en": "receive_id_type set",
+                "en": "receive_id_type 取值",
                 "zh": "receive_id_type 取值"
               },
               {
                 "en": "thread_id → 99992402 field validation failed, every time",
-                "zh": "传 thread_id → 99992402 field validation failed，每次都失败"
+                "zh": "传 thread_id → 99992402，每次都失败"
               },
               {
                 "en": "Post to /im/v1/messages/{anchor}/reply with reply_in_thread: true",
-                "zh": "用 reply 接口 + reply_in_thread: true，锚点用话题内最后一条消息"
+                "zh": "用 reply 接口 + reply_in_thread: true"
               }
             ],
             [
               {
-                "en": "Reading thread history",
+                "en": "读话题历史",
                 "zh": "读话题历史"
               },
               {
                 "en": "230027 on group threads (needs im:message.group_msg); DM threads usually read fine",
-                "zh": "群话题回 230027（要 im:message.group_msg 权限）；DM 话题通常能读"
+                "zh": "群话题回 230027（要 im:message.group_msg）；DM 话题通常能读"
               },
               {
-                "en": "Cache the anchor per (chat_id, thread_id) when sending instead of reading back",
+                "en": "Cache the anchor per (chat_id, thread_id) when sending",
                 "zh": "发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史"
               }
             ],
             [
               {
-                "en": "Voice must be .opus",
+                "en": "语音的 msg_type 是 audio",
+                "zh": "语音的 msg_type 是 audio"
+              },
+              {
+                "en": "msg_type=audio sends a voice message; msg_type=media is a video. Mismatching the upload type returns 230055",
+                "zh": "语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055"
+              },
+              {
+                "en": "Dispatch by kind: audio → audio, video → media",
+                "zh": "按类型分派：语音 audio、视频 media"
+              }
+            ],
+            [
+              {
+                "en": "语音必须是 .opus",
                 "zh": "语音必须是 .opus"
               },
               {
@@ -188,41 +219,55 @@
                 "zh": "文件名 xxx.mp3 配 file_type=opus → HTTP 400"
               },
               {
-                "en": "Transcode, and rename the upload to .opus",
+                "en": "Transcode, and upload with a .opus name",
                 "zh": "先转码，上传名也改成 .opus"
               }
             ],
             [
               {
-                "en": "Voice ≤ 60 s",
-                "zh": "单条语音 ≤60 秒"
+                "en": "上传带 duration",
+                "zh": "上传带 duration"
               },
               {
-                "en": "Longer clips get rejected or cut",
-                "zh": "更长的会被拒或播不全"
+                "en": "Upload accepts duration in milliseconds; without it the player shows no length",
+                "zh": "上传接口接受 duration（毫秒）；不传则播放器显示不出时长"
               },
               {
-                "en": "Split, or send as a file",
-                "zh": "切段，或改发文件"
+                "en": "Pass duration from ffprobe",
+                "zh": "用 ffprobe 读出时长后传进去"
               }
             ],
             [
               {
-                "en": "Two upload endpoints",
-                "zh": "图片和文件是两个接口"
+                "en": "语音时长：本项目自设 60 秒",
+                "zh": "语音时长：本项目自设 60 秒"
+              },
+              {
+                "en": "Official IM docs do not state a voice-length limit; 60 s is this script's own cap",
+                "zh": "官方 IM 文档没有语音时长限制；60 秒是本脚本自设上限"
+              },
+              {
+                "en": "Tune with --max-audio-sec, or split / send as file",
+                "zh": "用 --max-audio-sec 调，或切段/改发文件"
+              }
+            ],
+            [
+              {
+                "en": "两个上传接口",
+                "zh": "两个上传接口"
               },
               {
                 "en": "Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key",
-                "zh": "图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"
+                "zh": "图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key"
               },
               {
                 "en": "Dispatch by type instead of one generic upload",
-                "zh": "按类型分派，不要用一个上传函数通吃"
+                "zh": "按类型分派，不要一个函数通吃"
               }
             ],
             [
               {
-                "en": "Markdown sniffing",
+                "en": "markdown 会被识别成 post",
                 "zh": "markdown 会被识别成 post"
               },
               {
@@ -236,7 +281,7 @@
             ],
             [
               {
-                "en": "Table cells",
+                "en": "表格单元格",
                 "zh": "表格单元格"
               },
               {
@@ -244,13 +289,13 @@
                 "zh": "格子里写加粗、反引号或链接会原样显示或把整行拆坏"
               },
               {
-                "en": "Plain text in cells; put emphasis outside the table; ≤4 columns",
-                "zh": "单元格纯文本，强调写在表格外，≤4 列"
+                "en": "Plain text in cells; emphasis outside the table",
+                "zh": "单元格纯文本，强调写在表格外"
               }
             ],
             [
               {
-                "en": "Table width",
+                "en": "表格列数",
                 "zh": "表格列数"
               },
               {
@@ -258,13 +303,13 @@
                 "zh": "≥5 列在手机上要横向滚动"
               },
               {
-                "en": "Keep ≤4 columns; more columns → Card JSON 2.0 table (up to 50)",
-                "zh": "控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"
+                "en": "Keep ≤4 columns; more → Card JSON 2.0 table (up to 50)",
+                "zh": "≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"
               }
             ],
             [
               {
-                "en": "Thread title & avatar",
+                "en": "话题标题与头像",
                 "zh": "话题标题与头像"
               },
               {
@@ -273,7 +318,7 @@
               },
               {
                 "en": "Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name",
-                "zh": "没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"
+                "zh": "没有接口可改：标题=首条正文，头像=首条发送者。要固定名字就用独立群"
               }
             ]
           ]
@@ -349,6 +394,16 @@
               {
                 "en": "Put credentials in the script, a log, or a commit",
                 "zh": "把凭据写进脚本、日志或提交记录"
+              }
+            ],
+            [
+              {
+                "en": "Base URL (Lark intl.)",
+                "zh": "接口地址（国际版）"
+              },
+              {
+                "en": "FEISHU_BASE_URL is optional; default https://open.feishu.cn/open-apis. Lark international uses https://open.larksuite.com/open-apis",
+                "zh": "FEISHU_BASE_URL 可选，默认 https://open.feishu.cn/open-apis；国际版 Lark 用 https://open.larksuite.com/open-apis"
               }
             ]
           ]
@@ -497,6 +552,20 @@
               {
                 "en": "Retry once via direct REST; do not rewrite the message",
                 "zh": "直连 REST 重发一次；不要改写内容"
+              }
+            ],
+            [
+              {
+                "en": "230055 when sending voice",
+                "zh": "发语音回 230055"
+              },
+              {
+                "en": "Uploaded as opus but sent as msg_type=media",
+                "zh": "上传按 opus，但发消息用的 msg_type=media"
+              },
+              {
+                "en": "Send voice as msg_type=audio; media is video",
+                "zh": "语音要用 msg_type=audio；media 是视频"
               }
             ],
             [

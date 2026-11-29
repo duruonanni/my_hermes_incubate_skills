@@ -12,3 +12,7 @@ __pycache__/
 # 本地产物
 out/
 work/
+
+.env
+.env.*
+!.env.example
