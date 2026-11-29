@@ -299,7 +299,7 @@
           <dt data-en="Audio cap" data-zh="单条语音"></dt>
           <dd data-en="60 s" data-zh="60 s"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.0.2" data-zh="1.0.2"></dd>
+          <dd data-en="1.0.3" data-zh="1.0.3"></dd>
         </dl>
       </aside>
     </header>
@@ -348,6 +348,7 @@
               <tr><td data-en="Two upload endpoints" data-zh="图片和文件是两个接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images（image_type=message），文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要用一个上传函数通吃"></td></tr>
               <tr><td data-en="Markdown sniffing" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
               <tr><td data-en="Table cells" data-zh="表格单元格"></td><td data-en="Bold, backticks or links inside a cell render literally or break the row" data-zh="格子里写加粗、反引号或链接会原样显示或把整行拆坏"></td><td data-en="Plain text in cells; put emphasis outside the table; ≤4 columns" data-zh="单元格纯文本，强调写在表格外，≤4 列"></td></tr>
+              <tr><td data-en="Table width" data-zh="表格列数"></td><td data-en="≥5 columns needs horizontal scrolling on phones" data-zh="≥5 列在手机上要横向滚动"></td><td data-en="Keep ≤4 columns; more columns → Card JSON 2.0 table (up to 50)" data-zh="控制在 ≤4 列；更多列用 Card JSON 2.0 表格组件（上限 50 列）"></td></tr>
               <tr><td data-en="Thread title &amp; avatar" data-zh="话题标题与头像"></td><td data-en="GET/PATCH /im/v1/threads/&lt;id&gt; returns 404 page not found — the endpoint does not exist" data-zh="GET/PATCH /im/v1/threads/&lt;id&gt; 返回 404 page not found——端点不存在"></td><td data-en="Not settable. Title = first message text, avatar = its sender. Use a group if you need a fixed name" data-zh="没有接口可改：标题=首条消息正文，头像=首条发送者。要固定名字就用独立群"></td></tr>
             </tbody>
           </table>
@@ -432,7 +433,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
           <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
         </section>
 
-        <p class="footer" data-en="feishu-message-limits · v1.0.2 · MIT" data-zh="feishu-message-limits · v1.0.2 · MIT"></p>
+        <p class="footer" data-en="feishu-message-limits · v1.0.3 · MIT" data-zh="feishu-message-limits · v1.0.3 · MIT"></p>
       </main>
     </div>
   </div>
