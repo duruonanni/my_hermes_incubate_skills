@@ -299,7 +299,7 @@
           <dt data-en="Audio cap" data-zh="单条语音"></dt>
           <dd data-en="60 s" data-zh="60 s"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.1.3" data-zh="1.1.3"></dd>
+          <dd data-en="1.1.4" data-zh="1.1.4"></dd>
         </dl>
       </aside>
     </header>
@@ -347,7 +347,7 @@
               <tr><td data-en="语音的 msg_type 是 audio" data-zh="语音的 msg_type 是 audio"></td><td data-en="msg_type=audio sends a voice message; msg_type=media is a video. Mismatching the upload type returns 230055" data-zh="语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055"></td><td data-en="Dispatch by kind: audio → audio, video → media" data-zh="按类型分派：语音 audio、视频 media"></td></tr>
               <tr><td data-en="语音必须是 .opus" data-zh="语音必须是 .opus"></td><td data-en="file_name=xxx.mp3 with file_type=opus → HTTP 400" data-zh="文件名 xxx.mp3 配 file_type=opus → HTTP 400"></td><td data-en="Transcode, and upload with a .opus name" data-zh="先转码，上传名也改成 .opus"></td></tr>
               <tr><td data-en="上传带 duration" data-zh="上传带 duration"></td><td data-en="Upload accepts duration in milliseconds; without it the player shows no length" data-zh="上传接口接受 duration（毫秒）；不传则播放器显示不出时长"></td><td data-en="Pass duration from ffprobe" data-zh="用 ffprobe 读出时长后传进去"></td></tr>
-              <tr><td data-en="语音时长：本项目自设 60 秒" data-zh="语音时长：本项目自设 60 秒"></td><td data-en="Official IM docs do not state a voice-length limit; 60 s is this script&#x27;s own cap" data-zh="官方 IM 文档没有语音时长限制；60 秒是本脚本自设上限"></td><td data-en="Tune with --max-audio-sec, or split / send as file" data-zh="用 --max-audio-sec 调，或切段/改发文件"></td></tr>
+              <tr><td data-en="Voice length: no platform limit; script defaults to 60 s" data-zh="语音时长：平台没有限制，脚本默认 60 秒"></td><td data-en="Re-checked 2026-11-29: the upload / send / message-content docs state no voice length cap, and a 74.6 s voice message went through (bubble shows 1:14, body duration:74626). The familiar 60 s comes from the speech-to-text file_recognize API (&quot;less than 60s&quot;), which is ASR, not IM" data-zh="2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 duration:74626）。常见的「60 秒」出自语音识别 file_recognize 的「less than 60s」，那是 ASR 不是 IM"></td><td data-en="60 s is the script&#x27;s UX default; raise it with --max-audio-sec, or send long audio as a file" data-zh="60 秒是脚本的 UX 默认值，--max-audio-sec 可调；长内容建议发文件"></td></tr>
               <tr><td data-en="两个上传接口" data-zh="两个上传接口"></td><td data-en="Images: /im/v1/images (image_type=message). Files: /im/v1/files. Mixing returns no key" data-zh="图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key"></td><td data-en="Dispatch by type instead of one generic upload" data-zh="按类型分派，不要一个函数通吃"></td></tr>
               <tr><td data-en="markdown 会被识别成 post" data-zh="markdown 会被识别成 post"></td><td data-en="A single newline becomes a soft break and bullet lists collapse into one line" data-zh="单个换行变软换行，短横线列表被合并成一行"></td><td data-en="Long reports go to a doc; the message carries a link plus three lines" data-zh="长报告写文档，消息只发链接 + 三行结论"></td></tr>
               <tr><td data-en="表格单元格" data-zh="表格单元格"></td><td data-en="Bold, backticks or links inside a cell render literally or break the row" data-zh="格子里写加粗、反引号或链接会原样显示或把整行拆坏"></td><td data-en="Plain text in cells; emphasis outside the table" data-zh="单元格纯文本，强调写在表格外"></td></tr>
@@ -438,7 +438,7 @@ python3 scripts/feishu_send.py ~/shot.png oc_CHAT_ID --dry-run</code></pre>
           <p data-en="No package audio, credentials, chat ids or personal data — the scripts read credentials from the environment and take the target id as an argument." data-zh="包里没有音频、凭据、聊天 id 或个人数据；脚本从环境变量读凭据，目标 id 由命令行传入。"></p>
         </section>
 
-        <p class="footer" data-en="feishu-message-limits · v1.1.3 · MIT" data-zh="feishu-message-limits · v1.1.3 · MIT"></p>
+        <p class="footer" data-en="feishu-message-limits · v1.1.4 · MIT" data-zh="feishu-message-limits · v1.1.4 · MIT"></p>
       </main>
     </div>
   </div>

@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.1.3
+version: 1.1.4
 author: duruo
 x-source: self-built
 license: MIT
@@ -43,7 +43,7 @@ metadata:
 | **语音的 `msg_type` 是 `audio`** | `media` 是视频；上传类型与消息类型不匹配会回 `230055` | 按类型分派：语音 `audio`、视频 `media`、普通文件 `file` |
 | 语音必须 `.opus` | `file_name=xxx.mp3` + `file_type=opus` 回 HTTP 400 | 先转码，且**文件名也要是 `.opus`** |
 | 上传时传 `duration`（毫秒） | 不传则播放器显示不出时长 | 用 `ffprobe` 读时长后一起传 |
-| 语音时长 ≤ 60 秒（**本项目自设**，非官方） | 官方 IM 文档没有语音时长限制；这条是本脚本的保护 | 用 `--max-audio-sec` 调，或切段/改发文件 |
+| 语音时长：**平台没有限制**，脚本默认 60 秒 | 2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 `duration:74626`）。常见的「60 秒」出自语音识别 `file_recognize` 的「less than 60s」，那是 ASR 不是 IM | 60 秒是脚本的 UX 默认值，`--max-audio-sec` 可调；长内容建议发文件 |
 | 图片和文件是两个接口 | 图片走 `/im/v1/images`（`image_type=message`），文件走 `/im/v1/files`；混用拿不到 key | 按类型分派，别用同一个上传函数 |
 | 消息含 markdown 痕迹会被转成 `post` | 单个换行变软换行、短横线列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
 | 表格单元格里不能放 markdown | `**`、反引号、`[]()` 会原样显示或把整行拆坏 | 单元格纯文本；强调写在表格外 |

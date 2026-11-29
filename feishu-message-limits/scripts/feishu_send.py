@@ -18,7 +18,8 @@
   * 语音必须 file_type=opus，且 file_name 以 .opus 结尾（否则 HTTP 400）
   * 上传时带 duration（毫秒），否则播放器显示不出时长
   * receive_id_type 不接受 thread_id（99992402）；话题内只能 reply + reply_in_thread
-  * 官方 IM 文档没有「语音 ≤60 秒」这一条：60 秒是本脚本的自设上限，可用 --max-audio-sec 改
+  * 平台不限语音时长（2026-11-29 实测 74.6 秒可发、气泡显示 1:14）：脚本默认 60 秒只是 UX 约定，
+    --max-audio-sec 可调；「60 秒」这个数出自语音识别 file_recognize（<60s），不是 IM
   * 发完回读列表核对；媒体消息在列表里显示 nonsupport 属正常
 """
 from __future__ import annotations
@@ -184,7 +185,7 @@ def main():
                     help="只打印上传与发送两个请求，不读文件内容、不联网；体积检查仍然生效")
     ap.add_argument("--upload-only", action="store_true", help="只上传拿 key，不发消息")
     ap.add_argument("--max-audio-sec", type=float, default=60.0,
-                    help="语音自设上限（秒），默认 60；官方 IM 文档没有这条限制")
+                    help="语音默认上限（秒），默认 60；平台不限制时长，这只是 UX 约定")
     ap.add_argument("--allow-unknown-duration", action="store_true",
                     help="读不出时长时仍然发送（默认报错，避免静默跳过上限）")
     a = ap.parse_args()
