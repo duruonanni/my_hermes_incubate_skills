@@ -1,0 +1,50 @@
+# 异地备份配置。install.sh 会把它复制到 ~/.config/offsite-backup/backup.conf
+# 语法就是 shell 的 KEY=VALUE：不做命令替换，值里的 $HOME 会被展开。
+# 改完跑一次体检：python3 scripts/doctor.py
+
+# ---- 要备份什么（空格分隔，目录或文件都行；路径里不要带空格）----
+# 典型：一份应用状态目录 + systemd 用户单元（单元不在应用目录里，很容易漏）
+BACKUP_SOURCES="$HOME/.config/myapp $HOME/.config/systemd/user"
+
+# rsync 排除项（按名字匹配，任意层级都生效）
+BACKUP_EXCLUDES=".cache .git node_modules __pycache__ *.sock *.pid"
+
+# 需要一致性快照的 sqlite 库（空格分隔；不备份数据库就留空）
+# 直接用 .backup 生成副本，避免拷到没合并的 WAL 导致恢复后库撕裂
+BACKUP_SQLITE=""
+
+# ---- 放到哪 ----
+# 例子：rclone:onedrive:backup / rclone:gdrive:backup / rclone:icloud:backup
+#      /mnt/usb/restic-repo（本地盘也行，但那就不是异地了）
+BACKUP_REPO="rclone:myremote:backup"
+# 仓库密码文件（600）。丢了它 = 备份永久打不开，请另存一份到密码管理器
+BACKUP_PASS_FILE="$HOME/.config/offsite-backup/restic-password"
+
+# ---- 怎么跑 ----
+# 工作量目录：暂存副本、日志、台账都在这里。暂存要占一份和源同量级的磁盘
+BACKUP_WORK="$HOME/.offsite-backup"
+# copy = 先 rsync 到固定路径再备份（多源、有 sqlite 时必须用这个）
+# direct = 直接备份单个源目录，不复制，省一份磁盘
+STAGE_MODE="copy"
+
+# 保留策略：每日 N 份 + 每周 M 份（restic forget --group-by '' 生效的前提）
+KEEP_DAILY=14
+KEEP_WEEKLY=8
+MAX_REPACK="2G"
+
+# ---- 网络 ----
+# 云盘 API 可能需要代理：填本机代理地址，例如 http://localhost:7890
+# 刷卡/直连能通就留空
+PROXY=""
+
+# ---- 告警 ----
+# 备份失败时执行这个命令，消息作为第 1 个参数（命令里写 "$1"）。
+# 建议用自带的发送器，省得手拼 JSON：https://example.com/hook 换成你的 webhook 地址
+# NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook "$1"'
+# 留空则不发送（失败仍写日志，退出码非 0）
+NOTIFY_CMD=""
+
+# ---- 台账 ----
+# 台账（index.html + 备份台账.md + ledger.json）上传到哪；留空则只留本地
+# 例：LEDGER_UPLOAD="rclone:myremote:backup-docs"
+LEDGER_UPLOAD=""

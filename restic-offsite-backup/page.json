@@ -1,0 +1,1273 @@
+{
+  "skill": "restic-offsite-backup",
+  "doc_title": "每日异地备份：restic + rclone",
+  "css": "../_page/page.css",
+  "default_lang": "zh",
+  "eyebrow": "Backup / Disaster recovery",
+  "title": {
+    "en": "每日异地备份：restic + rclone",
+    "zh": "每日异地备份：restic + rclone"
+  },
+  "lead": {
+    "en": "Daily incremental backup of a Linux box to any drive rclone can reach — with scoped retention, failure alerts, and a page that says what actually changed yesterday.",
+    "zh": "给一台 Linux 机器做每日异地增量备份：限定范围的保留策略、失败告警，以及一页「昨天到底备份了什么」。"
+  },
+  "meta_title": {
+    "en": "Contents",
+    "zh": "目录"
+  },
+  "nav_title": {
+    "en": "Backup",
+    "zh": "异地备份"
+  },
+  "meta": [
+    [
+      "Hard rules",
+      "硬约束",
+      "4 条",
+      "4 条"
+    ],
+    [
+      "Backends",
+      "云盘后端",
+      "9",
+      "9"
+    ],
+    [
+      "Ledger files",
+      "台账产物",
+      "3 个",
+      "3 个"
+    ],
+    [
+      "Version",
+      "版本",
+      "{{VERSION}}",
+      "{{VERSION}}"
+    ]
+  ],
+  "footer": "restic-offsite-backup · v{{VERSION}} · MIT",
+  "version_from": "SKILL.md",
+  "sections": [
+    {
+      "id": "what",
+      "nav": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
+      "title": {
+        "en": "1. What it does",
+        "zh": "1. 它做什么"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "One script, one timer, one ledger page. Sources are mirrored into a fixed staging path (SQLite databases get a consistent .backup copy first), then restic uploads only changed blocks to a drive rclone can reach. Retention runs nightly inside this job's tag and host only, the ledger compares against the snapshot this job recorded last time, and a failure runs your notify command.",
+            "zh": "一个备份脚本、一个定时器、一页台账。源目录先镜像到固定暂存路径（SQLite 先用 .backup 做一致性副本），再由 restic 只上传变化的数据块到 rclone 能到的任何网盘。保留策略只在本任务的 tag 与主机范围内生效，台账拿「这个任务上一次记的快照」做对比，失败时执行你自己的告警命令。"
+          }
+        },
+        {
+          "type": "kpi",
+          "items": [
+            [
+              "4",
+              "hard rules that silently break backups",
+              "条会让备份静默失灵的硬约束"
+            ],
+            [
+              "9",
+              "drive backends in the matrix",
+              "种云盘后端（含本地盘）"
+            ],
+            [
+              "3",
+              "files in the ledger output",
+              "个台账产物（html / md / json）"
+            ],
+            [
+              "0",
+              "third-party python deps",
+              "第三方 Python 依赖"
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "No errors is not the same as running",
+            "zh": "备份没报错，不等于备份在跑"
+          },
+          "body": {
+            "en": "This package exists because our own backup chain stopped silently for two months while the timer stayed enabled and every log said it started. The only trustworthy signal is the timestamp of the last \"backup finished\" line.",
+            "zh": "这个包之所以存在，是因为我们自己那套曾经静默停了两个月：定时器一直是 enabled，日志每天都有「开始」，而备份链早就断了。唯一可信的信号是最后一行「备份完成」的时间戳。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "nav": {
+        "en": "2. How it works",
+        "zh": "2. 怎么工作"
+      },
+      "title": {
+        "en": "2. How it works",
+        "zh": "2. 怎么工作"
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Component",
+              "zh": "组件"
+            },
+            {
+              "en": "Role",
+              "zh": "作用"
+            },
+            {
+              "en": "License",
+              "zh": "许可"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "restic ≥ 0.16",
+                "zh": "restic ≥ 0.16"
+              },
+              {
+                "en": "内容去重、加密、快照与保留策略",
+                "zh": "内容去重、加密、快照与保留策略"
+              },
+              {
+                "en": "BSD-2-Clause",
+                "zh": "BSD-2-Clause"
+              }
+            ],
+            [
+              {
+                "en": "rclone ≥ 1.65",
+                "zh": "rclone ≥ 1.65"
+              },
+              {
+                "en": "把云盘变成 restic 的后端",
+                "zh": "把云盘变成 restic 的后端"
+              },
+              {
+                "en": "MIT",
+                "zh": "MIT"
+              }
+            ],
+            [
+              {
+                "en": "rsync",
+                "zh": "rsync"
+              },
+              {
+                "en": "暂存镜像：多源合并、排除项",
+                "zh": "暂存镜像：多源合并、排除项"
+              },
+              {
+                "en": "GPL-3.0",
+                "zh": "GPL-3.0"
+              }
+            ],
+            [
+              {
+                "en": "sqlite3",
+                "zh": "sqlite3"
+              },
+              {
+                "en": "数据库一致性副本（可选）",
+                "zh": "数据库一致性副本（可选）"
+              },
+              {
+                "en": "Public domain",
+                "zh": "Public domain"
+              }
+            ],
+            [
+              {
+                "en": "systemd --user",
+                "zh": "systemd --user"
+              },
+              {
+                "en": "每日触发、失败重试、超时",
+                "zh": "每日触发、失败重试、超时"
+              },
+              {
+                "en": "LGPL-2.1+",
+                "zh": "LGPL-2.1+"
+              }
+            ],
+            [
+              {
+                "en": "ledger.py（本包）",
+                "zh": "ledger.py（本包）"
+              },
+              {
+                "en": "对比上一份快照，生成台账",
+                "zh": "对比上一份快照，生成台账"
+              },
+              {
+                "en": "MIT",
+                "zh": "MIT"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "text",
+          "text": "sources ──rsync──▶ ~/.offsite-backup/current/<name>-<hash>\n                        │  sqlite3 .backup → current/db/\n                        ▼\n   restic backup --tag <job> --host <host>   (dedupe, changed blocks only)\n                        ▼\n   restic forget --host/--tag … --group-by '' --prune\n                        ▼\n   ledger.py ──▶ index.html / 备份台账.md / ledger.json\n                        ▼\n                 rclone copy (optional)"
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "Die staging step does three things: several sources become one snapshot, databases get a consistent copy, and excludes live in one place. Each source gets its own stable directory name, and the staging tree is rebuilt every run so a source you removed from the config stops appearing in new snapshots.",
+            "zh": "暂存这一步解决三件事：多个源合并成一份快照、数据库先做一致性副本、排除项只维护一处。每个源在暂存区有自己稳定的一层目录，且每轮整棵重建 —— 从配置里移除的源不会继续出现在新快照里。"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Edge case",
+              "zh": "边界"
+            },
+            {
+              "en": "What the package does",
+              "zh": "本包怎么处理"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "数据库正在被写",
+                "zh": "数据库正在被写"
+              },
+              {
+                "en": "用 sqlite3 .backup 生成副本；原库与 -wal/-shm 排除在 rsync 之外",
+                "zh": "用 sqlite3 .backup 生成副本；原库与 -wal/-shm 排除在 rsync 之外"
+              }
+            ],
+            [
+              {
+                "en": "任一配置的库缺失或备份失败",
+                "zh": "任一配置的库缺失或备份失败"
+              },
+              {
+                "en": "本轮中止并告警，不拿上一轮的旧副本冒充成功",
+                "zh": "本轮中止并告警，不拿上一轮的旧副本冒充成功"
+              }
+            ],
+            [
+              {
+                "en": "日志/上传中的临时文件",
+                "zh": "日志/上传中的临时文件"
+              },
+              {
+                "en": "rsync 不做应用级一致性，这类目录要写进 BACKUP_EXCLUDES",
+                "zh": "rsync 不做应用级一致性，这类目录要写进 BACKUP_EXCLUDES"
+              }
+            ],
+            [
+              {
+                "en": "源里删掉的文件",
+                "zh": "源里删掉的文件"
+              },
+              {
+                "en": "rsync --delete 让它在下一轮从快照消失；误删靠历史快照恢复",
+                "zh": "rsync --delete 让它在下一轮从快照消失；误删靠历史快照恢复"
+              }
+            ],
+            [
+              {
+                "en": "同大小且 mtime 未变的内容改动",
+                "zh": "同大小且 mtime 未变的内容改动"
+              },
+              {
+                "en": "台账识别不到（快照本身是完整的，只是这一栏漏报）",
+                "zh": "台账识别不到（快照本身是完整的，只是这一栏漏报）"
+              }
+            ],
+            [
+              {
+                "en": "STAGE_MODE=direct",
+                "zh": "STAGE_MODE=direct"
+              },
+              {
+                "en": "只允许一个源、不能配数据库、BACKUP_EXCLUDES 不生效",
+                "zh": "只允许一个源、不能配数据库、BACKUP_EXCLUDES 不生效"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backends",
+      "nav": {
+        "en": "3. Backends",
+        "zh": "3. 网盘后端"
+      },
+      "title": {
+        "en": "3. Backends",
+        "zh": "3. 网盘后端"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "BACKUP_REPO is always rclone:<remote>:<path>. Switching providers means editing that one line plus rclone config. \"Tested\" = actually uploaded from this machine; \"configurable\" = the backend exists and its options read fine, but no real upload was attempted.",
+            "zh": "BACKUP_REPO 统一写 rclone:<remote>:<路径>，换网盘只改这一行 + rclone config。「实测」= 本机真跑过上传；「可配」= 后端存在、参数可读，但没做真实上传测试。"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Drive",
+              "zh": "网盘"
+            },
+            {
+              "en": "Backend",
+              "zh": "后端"
+            },
+            {
+              "en": "You need",
+              "zh": "要准备什么"
+            },
+            {
+              "en": "Status",
+              "zh": "状态"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "OneDrive",
+                "zh": "OneDrive"
+              },
+              {
+                "en": "onedrive",
+                "zh": "onedrive"
+              },
+              {
+                "en": "浏览器授权一次；无头机器要手工搬回调 URL（个人版长期跑过）",
+                "zh": "浏览器授权一次；无头机器要手工搬回调 URL（个人版长期跑过）"
+              },
+              {
+                "en": "实测（个人版）",
+                "zh": "实测（个人版）"
+              }
+            ],
+            [
+              {
+                "en": "Google Drive",
+                "zh": "Google Drive"
+              },
+              {
+                "en": "drive",
+                "zh": "drive"
+              },
+              {
+                "en": "建议自建 OAuth client_id：rclone 帮助文本写明共享 client_id 2026 年内停用",
+                "zh": "建议自建 OAuth client_id：rclone 帮助文本写明共享 client_id 2026 年内停用"
+              },
+              {
+                "en": "可配",
+                "zh": "可配"
+              }
+            ],
+            [
+              {
+                "en": "iCloud Drive",
+                "zh": "iCloud Drive"
+              },
+              {
+                "en": "iclouddrive (service=drive)",
+                "zh": "iclouddrive (service=drive)"
+              },
+              {
+                "en": "普通 Apple ID 密码 + 2FA（rclone 明确不接受 App 专用密码）；令牌 30 天过期；Tier 4 实验性",
+                "zh": "普通 Apple ID 密码 + 2FA（rclone 明确不接受 App 专用密码）；令牌 30 天过期；Tier 4 实验性"
+              },
+              {
+                "en": "可配，未实测",
+                "zh": "可配，未实测"
+              }
+            ],
+            [
+              {
+                "en": "iCloud Photos",
+                "zh": "iCloud Photos"
+              },
+              {
+                "en": "iclouddrive (service=photos)",
+                "zh": "iclouddrive (service=photos)"
+              },
+              {
+                "en": "同上；照片库不是备份仓库",
+                "zh": "同上；照片库不是备份仓库"
+              },
+              {
+                "en": "可配，未实测",
+                "zh": "可配，未实测"
+              }
+            ],
+            [
+              {
+                "en": "Dropbox",
+                "zh": "Dropbox"
+              },
+              {
+                "en": "dropbox",
+                "zh": "dropbox"
+              },
+              {
+                "en": "浏览器授权",
+                "zh": "浏览器授权"
+              },
+              {
+                "en": "可配",
+                "zh": "可配"
+              }
+            ],
+            [
+              {
+                "en": "S3 / 兼容（B2、Wasabi、R2、MinIO…）",
+                "zh": "S3 / 兼容（B2、Wasabi、R2、MinIO…）"
+              },
+              {
+                "en": "s3 / b2",
+                "zh": "s3 / b2"
+              },
+              {
+                "en": "access key + secret + region/endpoint",
+                "zh": "access key + secret + region/endpoint"
+              },
+              {
+                "en": "可配",
+                "zh": "可配"
+              }
+            ],
+            [
+              {
+                "en": "WebDAV / Nextcloud / 群晖",
+                "zh": "WebDAV / Nextcloud / 群晖"
+              },
+              {
+                "en": "webdav",
+                "zh": "webdav"
+              },
+              {
+                "en": "地址 + 账号",
+                "zh": "地址 + 账号"
+              },
+              {
+                "en": "可配",
+                "zh": "可配"
+              }
+            ],
+            [
+              {
+                "en": "SMB / NAS 共享",
+                "zh": "SMB / NAS 共享"
+              },
+              {
+                "en": "smb",
+                "zh": "smb"
+              },
+              {
+                "en": "地址 + 账号 + 域",
+                "zh": "地址 + 账号 + 域"
+              },
+              {
+                "en": "可配",
+                "zh": "可配"
+              }
+            ],
+            [
+              {
+                "en": "本地移动硬盘",
+                "zh": "本地移动硬盘"
+              },
+              {
+                "en": "直接写路径",
+                "zh": "直接写路径"
+              },
+              {
+                "en": "无；但这不算异地",
+                "zh": "无；但这不算异地"
+              },
+              {
+                "en": "实测",
+                "zh": "实测"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
+            "en": "iCloud takes your real password, and is labelled experimental",
+            "zh": "iCloud 要真实密码，官方标为实验性"
+          },
+          "body": {
+            "en": "Apple's service rejects app-specific passwords: rclone needs the regular Apple ID password plus 2FA, and the trust token expires after 30 days. rclone marks the backend Tier 4 (experimental). We also suspect the client-sync semantics fit restic's write-then-read-back pattern poorly, but we have not tested it on a real Apple account — treat it as a second copy at best.",
+            "zh": "苹果不接受 App 专用密码：rclone 要普通 Apple ID 密码 + 2FA，信任令牌 30 天过期，官方把这个后端标成 Tier 4（实验性）。我们还怀疑它的客户端同步语义不太适合 restic「写完马上读回」的用法 —— 但没在真实 Apple 账号上验证过，最多当第二份副本用。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Always two copies",
+            "zh": "至少两份"
+          },
+          "body": {
+            "en": "One cloud account can be locked or run out of quota, and then the backup is gone with the data. Keep a second destination: a local disk, or a different provider.",
+            "zh": "一个云盘账号被封或欠费，备份就和数据一起没了。留第二个目标：本地硬盘，或另一家云。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "rules",
+      "nav": {
+        "en": "4. The four hard rules",
+        "zh": "4. 四条硬约束"
+      },
+      "title": {
+        "en": "4. The four hard rules",
+        "zh": "4. 四条硬约束"
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Rule",
+              "zh": "约束"
+            },
+            {
+              "en": "Why it bites",
+              "zh": "为什么坑"
+            },
+            {
+              "en": "What this package does",
+              "zh": "本包怎么做"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Timeout > 1.5–2× real duration",
+                "zh": "Timeout > 1.5–2× real duration"
+              },
+              {
+                "en": "超时到点 systemd 直接杀进程，留下仓库锁，下一轮再失败；告警逻辑没机会跑",
+                "zh": "超时到点 systemd 直接杀进程，留下仓库锁，下一轮再失败；告警逻辑没机会跑"
+              },
+              {
+                "en": "单元给 4 小时；doctor 用 systemctl show 读生效值，和实测耗时对一遍",
+                "zh": "单元给 4 小时；doctor 用 systemctl show 读生效值，和实测耗时对一遍"
+              }
+            ],
+            [
+              {
+                "en": "forget 带 --group-by ''，并限定 host/tag",
+                "zh": "forget 带 --group-by ''，并限定 host/tag"
+              },
+              {
+                "en": "默认按 host+paths 分组 → 一份都不删；不带范围会波及同仓库别的任务",
+                "zh": "默认按 host+paths 分组 → 一份都不删；不带范围会波及同仓库别的任务"
+              },
+              {
+                "en": "备份与 forget 用同一组 --tag/--host，再在范围内 --group-by ''",
+                "zh": "备份与 forget 用同一组 --tag/--host，再在范围内 --group-by ''"
+              }
+            ],
+            [
+              {
+                "en": "快照路径固定",
+                "zh": "快照路径固定"
+              },
+              {
+                "en": "路径带时间戳 → 每次都找不到父快照 → 每次全量重读",
+                "zh": "路径带时间戳 → 每次都找不到父快照 → 每次全量重读"
+              },
+              {
+                "en": "固定 ~/.offsite-backup/current，每源一层 <名字>-<哈希>",
+                "zh": "固定 ~/.offsite-backup/current，每源一层 <名字>-<哈希>"
+              }
+            ],
+            [
+              {
+                "en": "401 不等于仓库坏了",
+                "zh": "401 不等于仓库坏了"
+              },
+              {
+                "en": "restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库",
+                "zh": "restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库"
+              },
+              {
+                "en": "文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone",
+                "zh": "文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# 判断保留策略有没有生效：keep 的行数等于范围内的快照数，就是没删\nrestic -r <repo> --password-file <pass> forget --keep-daily 14 --group-by '' --dry-run | grep -c '^keep '\n\n# 慢先量吞吐，别先加超时（35 秒够看数量级）\ntimeout 35 rclone copyto ~/.offsite-backup/probe.bin <remote>:speedtest.bin --stats=10s -v"
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Numbers that only hold for the author's box",
+            "zh": "这些数字只代表作者那台机器"
+          },
+          "body": {
+            "en": "636 MiB through a proxy took 1h37m once; a wrong proxy node gave 35 KB/s vs 1.4 MB/s. Those are single-machine observations, kept here because the orders of magnitude are what matter. Measure your own before sizing timeouts.",
+            "zh": "636 MiB 经代理上传过一次 1 小时 37 分；代理节点选错时 35 KB/s 对 1.4 MB/s。这些是单机观测，留在这里是因为数量级有意义 —— 定超时前先量你自己那份。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "nav": {
+        "en": "5. Before you start",
+        "zh": "5. 开工前准备"
+      },
+      "title": {
+        "en": "5. Before you start",
+        "zh": "5. 开工前准备"
+      },
+      "blocks": [
+        {
+          "type": "sub",
+          "text": {
+            "en": "5.1 What you need",
+            "zh": "5.1 要什么"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Item",
+              "zh": "项"
+            },
+            {
+              "en": "Requirement",
+              "zh": "要求"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "Machine",
+                "zh": "机器"
+              },
+              {
+                "en": "Linux + systemd --user (no systemd? call the same script from cron)",
+                "zh": "Linux + systemd --user（没有 systemd 就用 cron 调同一个脚本）"
+              }
+            ],
+            [
+              {
+                "en": "Commands",
+                "zh": "命令"
+              },
+              {
+                "en": "restic, rclone, rsync on PATH; sqlite3 only for .db; without flock there is no run lock",
+                "zh": "restic、rclone、rsync 在 PATH；备份 .db 才需要 sqlite3；缺 flock 会失去互斥保护"
+              }
+            ],
+            [
+              {
+                "en": "Cloud remote",
+                "zh": "云盘 remote"
+              },
+              {
+                "en": "One remote from rclone config, named exactly as in BACKUP_REPO",
+                "zh": "rclone config 建一个 remote，名字与 BACKUP_REPO 里的一致"
+              }
+            ],
+            [
+              {
+                "en": "Repo password",
+                "zh": "仓库密码"
+              },
+              {
+                "en": "generated by install.sh, mode 600; lose it and the repo is unreadable forever",
+                "zh": "install.sh 生成（600），丢了仓库永久打不开，另存一份到密码管理器"
+              }
+            ],
+            [
+              {
+                "en": "Disk",
+                "zh": "磁盘"
+              },
+              {
+                "en": "STAGE_MODE=copy needs another copy of the source size",
+                "zh": "STAGE_MODE=copy 会多占一份和源同量级的空间"
+              }
+            ],
+            [
+              {
+                "en": "Never",
+                "zh": "禁止"
+              },
+              {
+                "en": "Putting the password in a script, an argv, or a commit",
+                "zh": "把密码写进脚本、命令行参数或提交记录"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "5.2 Install, then configure",
+            "zh": "5.2 先装，再改配置"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "bash install.sh                 # 检查依赖 + 生成配置/密码/单元（不需要 root）\n$EDITOR ~/.config/offsite-backup/backup.conf\npython3 scripts/doctor.py       # 配置改完再体检：此时应该 0 缺口"
+        },
+        {
+          "type": "sub",
+          "text": {
+            "en": "5.3 Initialize the repo exactly once",
+            "zh": "5.3 仓库只 init 一次"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "rclone config                    # 建 remote，例如 onedrive\nrestic -r \"rclone:myremote:backup\" \\\n  --password-file ~/.config/offsite-backup/restic-password init"
+        }
+      ]
+    },
+    {
+      "id": "usage",
+      "nav": {
+        "en": "6. How to use",
+        "zh": "6. 怎么用"
+      },
+      "title": {
+        "en": "6. How to use",
+        "zh": "6. 怎么用"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "Dry-run prints what would be staged and which retention applies, and writes nothing. Only after that succeeds should the timer be enabled.",
+            "zh": "dry-run 只打印会暂存什么、保留策略是什么，不写任何东西。它通过之后再启用定时器。"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "bash scripts/backup.sh --dry-run\nbash scripts/backup.sh                                    # 真跑一次\nsystemctl --user enable --now offsite-backup.timer        # 确认没问题再交给定时器\n\npython3 scripts/ledger.py --init        # 首次：把当前快照登记为基线\npython3 scripts/ledger.py --rebuild     # 只重画台账，不查仓库\npython3 scripts/ledger.py --no-upload   # 只生成本地文件"
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Entry point",
+              "zh": "入口"
+            },
+            {
+              "en": "Flag",
+              "zh": "参数"
+            },
+            {
+              "en": "What it does",
+              "zh": "作用"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "scripts/backup.sh",
+                "zh": "scripts/backup.sh"
+              },
+              {
+                "en": "--config",
+                "zh": "--config"
+              },
+              {
+                "en": "指定配置文件",
+                "zh": "指定配置文件"
+              }
+            ],
+            [
+              {
+                "en": "scripts/backup.sh",
+                "zh": "scripts/backup.sh"
+              },
+              {
+                "en": "--dry-run",
+                "zh": "--dry-run"
+              },
+              {
+                "en": "只打印计划，不写仓库",
+                "zh": "只打印计划，不写仓库"
+              }
+            ],
+            [
+              {
+                "en": "scripts/ledger.py",
+                "zh": "scripts/ledger.py"
+              },
+              {
+                "en": "--init / --rebuild",
+                "zh": "--init / --rebuild"
+              },
+              {
+                "en": "登记基线 / 只重画台账",
+                "zh": "登记基线 / 只重画台账"
+              }
+            ],
+            [
+              {
+                "en": "scripts/ledger.py",
+                "zh": "scripts/ledger.py"
+              },
+              {
+                "en": "--no-upload / --config",
+                "zh": "--no-upload / --config"
+              },
+              {
+                "en": "不上传 / 指定配置",
+                "zh": "不上传 / 指定配置"
+              }
+            ],
+            [
+              {
+                "en": "scripts/doctor.py",
+                "zh": "scripts/doctor.py"
+              },
+              {
+                "en": "--config / --fix",
+                "zh": "--config / --fix"
+              },
+              {
+                "en": "指定配置 / 缺东西时打印修法",
+                "zh": "指定配置 / 缺东西时打印修法"
+              }
+            ],
+            [
+              {
+                "en": "install.sh",
+                "zh": "install.sh"
+              },
+              {
+                "en": "--no-units / --enable-timer",
+                "zh": "--no-units / --enable-timer"
+              },
+              {
+                "en": "不碰 systemd / 顺手启用定时器",
+                "zh": "不碰 systemd / 顺手启用定时器"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "NOTIFY_CMD is any shell command; the message arrives as its first argument. Use the bundled sender so you never hand-build JSON.",
+            "zh": "NOTIFY_CMD 是任意 shell 命令，消息作为第 1 个参数。用自带发送器就不用自己拼 JSON。"
+          }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook \"$1\"'"
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
+            "en": "The ledger has file names in it",
+            "zh": "台账里有文件名"
+          },
+          "body": {
+            "en": "index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field.",
+            "zh": "index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "nav": {
+        "en": "7. Is it really working",
+        "zh": "7. 怎么判断它真的在工作"
+      },
+      "title": {
+        "en": "7. Is it really working",
+        "zh": "7. 怎么判断它真的在工作"
+      },
+      "blocks": [
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# ① 日志最后一行是完成，不是开始（手跑和定时跑写同一份日志）\ntail -3 ~/.offsite-backup/logs/backup.log\n\n# ② 定时器跑过之后，看最近一次服务结果\nsystemctl --user show offsite-backup.service -p Result -p ExecMainStatus --value   # success 0\n\n# ③ 仓库里能列出快照，份数没有无限增长\nrestic -r \"rclone:myremote:backup\" \\\n  --password-file ~/.config/offsite-backup/restic-password snapshots | tail -5"
+        },
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "The ledger page is the proof a human can read",
+            "zh": "台账那一页就是给人看的证据"
+          },
+          "body": {
+            "en": "index.html shows snapshot count, repo size, cloud free space, and per-day added / changed / removed files, plus which old snapshots retention deleted. restic's own forget output only says how many snapshots it dropped, never what changed.",
+            "zh": "index.html 上能看到快照数、仓库占用、云端余量，以及每一天新增/改动/删除的文件，还有保留策略删掉了哪几份旧快照。restic 自己的 forget 输出只说删了几份，从来不说变了什么。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "broken",
+      "nav": {
+        "en": "8. Where it breaks",
+        "zh": "8. 会崩的地方"
+      },
+      "title": {
+        "en": "8. Where it breaks",
+        "zh": "8. 会崩的地方"
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Symptom",
+              "zh": "症状"
+            },
+            {
+              "en": "Real cause",
+              "zh": "真因"
+            },
+            {
+              "en": "Fix",
+              "zh": "修法"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "日志每天都有，最后一行永远是「备份开始」",
+                "zh": "日志每天都有，最后一行永远是「备份开始」"
+              },
+              {
+                "en": "TimeoutStartSec 小于真实耗时，systemd 中途杀掉",
+                "zh": "TimeoutStartSec 小于真实耗时，systemd 中途杀掉"
+              },
+              {
+                "en": "量真实耗时，超时设到 1.5–2 倍；RestartSec 也放大",
+                "zh": "量真实耗时，超时设到 1.5–2 倍；RestartSec 也放大"
+              }
+            ],
+            [
+              {
+                "en": "is-enabled 是 enabled，却几个月没跑",
+                "zh": "is-enabled 是 enabled，却几个月没跑"
+              },
+              {
+                "en": "曾 stop 过服务；timer 里的 Requires= 会被连带停",
+                "zh": "曾 stop 过服务；timer 里的 Requires= 会被连带停"
+              },
+              {
+                "en": "删掉 timer 的 Requires=；用 is-active 判断",
+                "zh": "删掉 timer 的 Requires=；用 is-active 判断"
+              }
+            ],
+            [
+              {
+                "en": "forget 跑了，仓库一直变大",
+                "zh": "forget 跑了，仓库一直变大"
+              },
+              {
+                "en": "少了 --group-by ''，每份快照自成一「组」",
+                "zh": "少了 --group-by ''，每份快照自成一「组」"
+              },
+              {
+                "en": "加 --group-by ''；--dry-run 数 keep 行",
+                "zh": "加 --group-by ''；--dry-run 数 keep 行"
+              }
+            ],
+            [
+              {
+                "en": "同仓库别的任务的快照被删了",
+                "zh": "同仓库别的任务的快照被删了"
+              },
+              {
+                "en": "forget 没带 --host / --tag，范围是整个仓库",
+                "zh": "forget 没带 --host / --tag，范围是整个仓库"
+              },
+              {
+                "en": "备份与 forget 用同一组 --tag / --host",
+                "zh": "备份与 forget 用同一组 --tag / --host"
+              }
+            ],
+            [
+              {
+                "en": "日志里 no parent snapshot found",
+                "zh": "日志里 no parent snapshot found"
+              },
+              {
+                "en": "暂存路径带时间戳，每天都是新路径",
+                "zh": "暂存路径带时间戳，每天都是新路径"
+              },
+              {
+                "en": "固定暂存路径（默认 ~/.offsite-backup/current）",
+                "zh": "固定暂存路径（默认 ~/.offsite-backup/current）"
+              }
+            ],
+            [
+              {
+                "en": "restic 报 <key/…> does not exist",
+                "zh": "restic 报 <key/…> does not exist"
+              },
+              {
+                "en": "多为云盘内容接口 401，被报成不存在",
+                "zh": "多为云盘内容接口 401，被报成不存在"
+              },
+              {
+                "en": "别 unlock、别重建；三步定位后重新授权",
+                "zh": "别 unlock、别重建；三步定位后重新授权"
+              }
+            ],
+            [
+              {
+                "en": "上传只有几十 KB/s",
+                "zh": "上传只有几十 KB/s"
+              },
+              {
+                "en": "云盘域名走错代理节点",
+                "zh": "云盘域名走错代理节点"
+              },
+              {
+                "en": "先量吞吐，再给云盘域名单独分组",
+                "zh": "先量吞吐，再给云盘域名单独分组"
+              }
+            ],
+            [
+              {
+                "en": "恢复出来的 sqlite 打不开",
+                "zh": "恢复出来的 sqlite 打不开"
+              },
+              {
+                "en": "直接拷了 .db，WAL 没合并",
+                "zh": "直接拷了 .db，WAL 没合并"
+              },
+              {
+                "en": "用 sqlite3 .backup，本包已内建",
+                "zh": "用 sqlite3 .backup，本包已内建"
+              }
+            ],
+            [
+              {
+                "en": "两次备份撞在一起，暂存被删",
+                "zh": "两次备份撞在一起，暂存被删"
+              },
+              {
+                "en": "手跑与定时任务重叠",
+                "zh": "手跑与定时任务重叠"
+              },
+              {
+                "en": "本包用 flock 互斥；缺 flock 装 util-linux",
+                "zh": "本包用 flock 互斥；缺 flock 装 util-linux"
+              }
+            ],
+            [
+              {
+                "en": "systemctl --user start 卡住",
+                "zh": "systemctl --user start 卡住"
+              },
+              {
+                "en": "oneshot 服务会阻塞到任务结束",
+                "zh": "oneshot 服务会阻塞到任务结束"
+              },
+              {
+                "en": "后台跑，或用 show -p ActiveState 看状态",
+                "zh": "后台跑，或用 show -p ActiveState 看状态"
+              }
+            ],
+            [
+              {
+                "en": "定时器「不会响」",
+                "zh": "定时器「不会响」"
+              },
+              {
+                "en": "刚 start 的 timer 下次触发可能是 infinity；或退出登录后用户管理器停止",
+                "zh": "刚 start 的 timer 下次触发可能是 infinity；或退出登录后用户管理器停止"
+              },
+              {
+                "en": "restart 重新武装；无桌面机器确认 loginctl enable-linger",
+                "zh": "restart 重新武装；无桌面机器确认 loginctl enable-linger"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "nav": {
+        "en": "9. Versus alternatives",
+        "zh": "9. 和同类方案比"
+      },
+      "title": {
+        "en": "9. Versus alternatives",
+        "zh": "9. 和同类方案比"
+      },
+      "blocks": [
+        {
+          "type": "p",
+          "text": {
+            "en": "The code here is small on purpose. What it adds over the mature tools is the operator side: the four rules, the verify order, the ledger, and the re-auth walkthrough.",
+            "zh": "这里的代码刻意做小。相比成熟工具，它多出来的是运维那一面：四条硬约束、验收顺序、台账，和重授权流程。"
+          }
+        },
+        {
+          "type": "table",
+          "head": [
+            {
+              "en": "Option",
+              "zh": "方案"
+            },
+            {
+              "en": "Choose it when",
+              "zh": "什么时候选它"
+            }
+          ],
+          "rows": [
+            [
+              {
+                "en": "This package",
+                "zh": "本包"
+              },
+              {
+                "en": "One host, you want to see every step, and a ledger a human can read",
+                "zh": "单机 + systemd，想看懂每一步在干什么，还要人读的台账"
+              }
+            ],
+            [
+              {
+                "en": "resticprofile",
+                "zh": "resticprofile"
+              },
+              {
+                "en": "Many hosts and profiles; schedule, retention and alerts in one config file",
+                "zh": "多台机器、多套配置集中管；调度、保留、告警都写在一个配置文件里"
+              }
+            ],
+            [
+              {
+                "en": "autorestic",
+                "zh": "autorestic"
+              },
+              {
+                "en": "Already on docker compose, you want a thin yaml wrapper",
+                "zh": "已经用 docker compose，想要 yaml 一层薄包装"
+              }
+            ],
+            [
+              {
+                "en": "Backrest",
+                "zh": "Backrest"
+              },
+              {
+                "en": "You want a web UI to pick a restore and browse past runs",
+                "zh": "要网页界面点选恢复、看历史任务"
+              }
+            ],
+            [
+              {
+                "en": "Syncthing",
+                "zh": "Syncthing"
+              },
+              {
+                "en": "You want live multi-device sync, not history",
+                "zh": "要的是多设备实时同步，不是历史版本"
+              }
+            ],
+            [
+              {
+                "en": "Drive versioning",
+                "zh": "云盘自带版本管理"
+              },
+              {
+                "en": "Only guarding against accidental deletion, fine with 30 days on the same account",
+                "zh": "只想防误删，能接受只有 30 天和同账号风险"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "nav": {
+        "en": "10. Reuse boundaries",
+        "zh": "10. 复用边界"
+      },
+      "title": {
+        "en": "10. Reuse boundaries",
+        "zh": "10. 复用边界"
+      },
+      "blocks": [
+        {
+          "type": "callout",
+          "kind": "check",
+          "title": {
+            "en": "Good for",
+            "zh": "适合"
+          },
+          "body": {
+            "en": "Single Linux host, systemd, \"restore to some day last week\" as the requirement.",
+            "zh": "单台 Linux + systemd，需求是「能恢复到上周某一天」。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Not for",
+            "zh": "不要用于"
+          },
+          "body": {
+            "en": "Being the only copy; fleet orchestration (resticprofile); GUI-driven restore (Backrest); other people's machines without permission.",
+            "zh": "当唯一副本；多机集中编排（用 resticprofile）；图形化点选恢复（用 Backrest）；没得到授权的别人的机器。"
+          }
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys.",
+            "zh": "包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"
+          }
+        }
+      ]
+    }
+  ]
+}
