@@ -305,7 +305,7 @@
           <dt data-en="Cost" data-zh="成本"></dt>
           <dd data-en="0 per run" data-zh="0 元／次"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.3.2 · verified 2026-11-27" data-zh="1.3.2 · 验证于 2026-11-27"></dd>
+          <dd data-en="1.3.3 · verified 2026-11-27" data-zh="1.3.3 · 验证于 2026-11-27"></dd>
         </dl>
       </aside>
     </header>
@@ -321,6 +321,7 @@
         <a href="#pitfalls" data-en="6. Where it breaks" data-zh="6. 会崩的地方"></a>
         <a href="#vs-cloud" data-en="7. Local vs cloud" data-zh="7. 和云端复刻比"></a>
         <a href="#scope" data-en="8. Reuse boundaries" data-zh="8. 复用边界"></a>
+        <a href="#lessons" data-en="9. Lessons" data-zh="9. 技术要点与坑"></a>
       </nav>
 
       <main>
@@ -528,7 +529,27 @@ python3 scripts/say_voice.py --prompt ~/voice-clone/prompts/my-voice.gguf \
           <p data-en="This Skill ships without any personal audio, voice file or private path. Bring your own recording; it contains only the procedure, the scripts and the thresholds." data-zh="这份 Skill 不含任何个人录音、音色文件或私有路径。录音你自己带；里面只有流程、脚本和判据。"></p>
         </section>
 
-        <p class="footer" data-en="v1.3.2 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.2 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
+        <section id="lessons">
+          <h2 data-en="9. Lessons and what broke" data-zh="9. 技术要点与踩过的坑"></h2>
+          <h3 data-en="9.1 Six things that actually matter" data-zh="9.1 六个技术要点（按重要性排，不是按流程排）"></h3>
+          <ol>
+              <li data-en="The reference clip beats the model. Same person, same model, only the reference changed: its spectral centroid went 431 → 536 Hz, and the clone followed 422 → 519 Hz. Spend the time on the reference, not on a bigger model." data-zh="参考音比模型重要。同一个人、同一个模型，只换参考音：它的谱质心 431→536 Hz，克隆跟着 422→519 Hz。先花时间挑参考音，别急着换模型。"></li>
+              <li data-en="“Sounds like me” is decided in the mid band. 500–2k energy was 5.9% here against 10.1% for the real voice — that is the measurable root of “muffled”. It came back only after a better recording." data-zh="“像不像”卡在中频。500–2k 占比本机 5.9%、本人 10.1%——这是“闷”的量化根因，只有重录把中频补回来才消失。"></li>
+              <li data-en="One continuous take, plus a word-for-word transcript. A single mismatched character degrades the timbre; recording sentence by sentence “until every one is perfect” made it worse (0.84–0.88)." data-zh="参考音一次念完 + 逐字文本对齐。文本差一个字，音色明显退化；反过来“每句都录到完美”的分句版更差（0.84–0.88）。"></li>
+              <li data-en="Four diffusion steps are enough. 4 steps: RTF 4.18; 10 steps: RTF 7.58. ASR found no difference in the output." data-zh="扩散步数 4 步就够。4 步 RTF 4.18，10 步 7.58，ASR 复核无差别——多等 1.8 倍时间换不到东西。"></li>
+              <li data-en="Do not use speed to match the speaker&#x27;s pace. 1.11 lined the duration up (5.40 → 4.74 s) but pushed the centroid down 2057 → 1884 Hz and sounded duller. Pinned at 1.0." data-zh="不要拿 speed 去对齐语速。1.11 让时长对上了（5.40→4.74 秒），但谱质心 2057→1884 Hz，听着更闷。锁在 1.0。"></li>
+              <li data-en="The post chain is a fixed recipe: highpass 75 Hz → 180 Hz −1.5 dB → 3 kHz +1.2 dB, then loudnorm twice to −16 LUFS / −1.5 dBFS. One pass on a short track lands off target." data-zh="后期是固定配方：highpass 75 Hz → 180 Hz −1.5 dB → 3 kHz +1.2 dB，然后两遍 loudnorm 到 −16 LUFS / −1.5 dBFS。短轨单遍 loudnorm 收不准。"></li>
+          </ol>
+          <h3 data-en="9.2 Four dead ends I walked into" data-zh="9.2 走过的四条弯路"></h3>
+          <ul>
+              <li data-en="Recording sentence by sentence, three takes each, chasing a perfect read. The result was broken prosody and a lower score. One continuous take beat it." data-zh="分句录、每句三遍求“完美”：语气断裂，分数反而更低。一次念完的长录音赢了。"></li>
+              <li data-en="Expecting fine-tuning to fix “not close enough”. Three generations, two days and a rented GPU later, zero-shot was still the better one — and when the corpus itself is synthetic, fine-tuning welds the ceiling shut." data-zh="指望微调解决“不够像”：训了三代、花了两天和一张租来的卡，最后还是零样本更好；而且语料本身是合成音时，微调只会把上限焊死。"></li>
+              <li data-en="Using EQ to rescue a muffled recording. The 500-2k loss came from recording too close (proximity effect, centroid 536 → 370 Hz); EQ cannot put it back. Move 5 cm away and record again." data-zh="想用 EQ 救“闷”：中频是被近场效应压掉的（质心 536→370 Hz），EQ 补不回来。退后 5 厘米重录才是解法。"></li>
+              <li data-en="Using speed to chase the speaker&#x27;s pace — the numbers looked better and the ear rejected it (see 9.1)." data-zh="用 speed 追真人语速：数字变好看了，听感被本人当场否掉（见 9.1）。"></li>
+          </ul>
+        </section>
+
+        <p class="footer" data-en="v1.3.3 · figures measured on the machine above · last verified 2026-11-27 · MIT (code) / Apache-2.0 (model)" data-zh="v1.3.3 · 数字在侧栏那台机器上实测 · 最后核对 2026-11-27 · 代码 MIT / 模型 Apache-2.0"></p>
       </main>
     </div>
   </div>
