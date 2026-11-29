@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [`voice-clone-offline`](voice-clone-offline/) | 用一段 3.5–4 分钟录音，在纯 CPU 上克隆出可复用的音色，离线出整轨旁白 | 1.3.3 | Linux x86_64、4 核 / 8 GB、约 2 GB 磁盘 |
 | [`feishu-message-limits`](feishu-message-limits/) | 飞书发消息的硬限制（图片 10 MB / 文件 30 MB / 语音 audio 与 opus / 话题）与内置拦截的发送脚本 | 1.1.6 | Python ≥3.9，无第三方依赖；发语音需 ffmpeg |
-| [`restic-offsite-backup`](restic-offsite-backup/) | 每日异地增量备份到云盘（restic + rclone）：定时、保留策略、台账、排障手册 | 1.0.0 | Linux + systemd --user；restic、rclone、rsync；备份 .db 需 sqlite3 |
+| [`restic-offsite-backup`](restic-offsite-backup/) | 每日异地增量备份到云盘（restic + rclone）：定时、保留策略、台账、排障手册 | 1.0.1 | Linux + systemd --user；restic、rclone、rsync；备份 .db 需 sqlite3 |
 
 ## 怎么用
 

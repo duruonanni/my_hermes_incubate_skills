@@ -37,11 +37,12 @@ cd ~/.hermes/skills/restic-offsite-backup && bash install.sh
 $EDITOR ~/.config/offsite-backup/backup.conf   # 源目录、仓库、代理、告警
 rclone config                                  # 建 remote，名字与 BACKUP_REPO 一致
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password init
-python3 scripts/doctor.py                      # 此时应该 0 缺口
+python3 scripts/doctor.py                      # 建好 remote 并 init 之后再体检；「定时器未启用」只是一条提醒
 bash scripts/backup.sh --dry-run && bash scripts/backup.sh
 systemctl --user enable --now offsite-backup.timer
 ```
 
+```bash
 # 方式三：整仓克隆（想同时看多个 Skill、或改 _page/ 生成器）
 git clone https://github.com/duruonanni/my_hermes_incubate_skills.git
 cd my_hermes_incubate_skills/restic-offsite-backup && bash install.sh
@@ -73,6 +74,16 @@ systemctl --user enable --now offsite-backup.timer
   遇到同样情况直接用方式一或方式三；这条命令在 hub 通的环境里应该可用，我们没法验证。
 - `--force`：本包脚本会调 `restic`/`rclone`/`rsync` 子进程并访问网络，Hermes 的安装安全扫描通常会把这类包判成 high-risk。
   扫描拦的是**能力**不是恶意行为；代码只有五个脚本，可自行通读。
+
+没有 systemd 时（cron 也一样跑）：
+
+```bash
+# crontab -e，每天 03:30；时区按系统本地时区
+30 3 * * * /usr/bin/env bash ~/restic-offsite-backup/scripts/backup.sh --config "$HOME/.config/offsite-backup/backup.conf" >/dev/null 2>&1
+```
+
+**备份整个家目录时**：把 `BACKUP_WORK`（默认 `~/.offsite-backup`）和 `~/.config/rclone`、
+`~/.config/offsite-backup` 加进 `BACKUP_EXCLUDES`，否则暂存会把自己备份进去、且凭据会进快照。
 
 ## 三样东西，别混
 
@@ -168,8 +179,9 @@ BACKUP_REPO 统一写 rclone:<remote>:<路径>，换网盘只改这一行 + rclo
 | 401 不等于仓库坏了 | restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库 | 文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone |
 
 ```bash
-# 判断保留策略有没有生效：keep 的行数等于范围内的快照数，就是没删
-restic -r <repo> --password-file <pass> forget --keep-daily 14 --group-by '' --dry-run | grep -c '^keep '
+# 判断保留策略有没有生效：这行会打印「keep N snapshots」，N 等于范围内快照总数，就是没删
+restic -r <repo> --password-file <pass> forget --host <host> --tag <tag> \
+  --keep-daily 14 --group-by '' --dry-run | grep -E '^keep [0-9]+ snapshots'
 
 # 慢先量吞吐，别先加超时（35 秒够看数量级）
 timeout 35 rclone copyto ~/.offsite-backup/probe.bin <remote>:speedtest.bin --stats=10s -v
@@ -244,6 +256,15 @@ NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://examp
 > **台账里有文件名**
 >
 > index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。
+
+> **没有 systemd？cron 跑同一个脚本**
+>
+> 一行 crontab、同一份配置。无桌面机器还要 loginctl enable-linger，否则会话结束时用户定时器会被停。
+
+```bash
+# crontab -e，每天 03:30
+30 3 * * * /usr/bin/env bash ~/restic-offsite-backup/scripts/backup.sh --config "$HOME/.config/offsite-backup/backup.conf" >/dev/null 2>&1
+```
 
 ## 7. 怎么判断它真的在工作
 

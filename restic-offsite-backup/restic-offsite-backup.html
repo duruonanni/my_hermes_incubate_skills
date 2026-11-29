@@ -299,7 +299,7 @@
           <dt data-en="Ledger files" data-zh="台账产物"></dt>
           <dd data-en="3 个" data-zh="3 个"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.0.0" data-zh="1.0.0"></dd>
+          <dd data-en="1.0.1" data-zh="1.0.1"></dd>
         </dl>
       </aside>
     </header>
@@ -418,8 +418,9 @@
               <tr><td data-en="401 不等于仓库坏了" data-zh="401 不等于仓库坏了"></td><td data-en="restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库" data-zh="restic 把云盘 401 报成「对象不存在」，按字面排查会去重建仓库"></td><td data-en="文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone" data-zh="文档给三步定位：目录能列 → 内容读 401 → 上传也 401 → 重新授权 rclone"></td></tr>
             </tbody>
           </table>
-          <pre><code># 判断保留策略有没有生效：keep 的行数等于范围内的快照数，就是没删
-restic -r &lt;repo&gt; --password-file &lt;pass&gt; forget --keep-daily 14 --group-by &#x27;&#x27; --dry-run | grep -c &#x27;^keep &#x27;
+          <pre><code># 判断保留策略有没有生效：这行会打印「keep N snapshots」，N 等于范围内快照总数，就是没删
+restic -r &lt;repo&gt; --password-file &lt;pass&gt; forget --host &lt;host&gt; --tag &lt;tag&gt; \
+  --keep-daily 14 --group-by &#x27;&#x27; --dry-run | grep -E &#x27;^keep [0-9]+ snapshots&#x27;
 
 # 慢先量吞吐，别先加超时（35 秒够看数量级）
 timeout 35 rclone copyto ~/.offsite-backup/probe.bin &lt;remote&gt;:speedtest.bin --stats=10s -v</code></pre>
@@ -488,6 +489,12 @@ python3 scripts/ledger.py --no-upload   # 只生成本地文件</code></pre>
             <strong data-en="The ledger has file names in it" data-zh="台账里有文件名"></strong>
             <p data-en="index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field." data-zh="index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"></p>
           </div>
+          <div class="callout">
+            <strong data-en="No systemd? cron runs the same script" data-zh="没有 systemd？cron 跑同一个脚本"></strong>
+            <p data-en="One crontab line, same config file. On a headless box also run loginctl enable-linger, or the user timer stops when the session ends." data-zh="一行 crontab、同一份配置。无桌面机器还要 loginctl enable-linger，否则会话结束时用户定时器会被停。"></p>
+          </div>
+          <pre><code># crontab -e，每天 03:30
+30 3 * * * /usr/bin/env bash ~/restic-offsite-backup/scripts/backup.sh --config &quot;$HOME/.config/offsite-backup/backup.conf&quot; &gt;/dev/null 2&gt;&amp;1</code></pre>
         </section>
 
         <section id="verify">
@@ -560,7 +567,7 @@ restic -r &quot;rclone:myremote:backup&quot; \
           <p data-en="No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys." data-zh="包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"></p>
         </section>
 
-        <p class="footer" data-en="restic-offsite-backup · v1.0.0 · MIT" data-zh="restic-offsite-backup · v1.0.0 · MIT"></p>
+        <p class="footer" data-en="restic-offsite-backup · v1.0.1 · MIT" data-zh="restic-offsite-backup · v1.0.1 · MIT"></p>
       </main>
     </div>
   </div>
