@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.1.1
+version: 1.1.2
 author: duruo
 x-source: self-built
 license: MIT
@@ -89,6 +89,8 @@ python3 scripts/feishu_send.py ~/a.png oc_CHAT_ID --dry-run
 
 **媒体消息在列表里显示 `nonsupport` 是正常的**（列表接口不解析媒体体），不要据此判断失败；
 核对以脚本返回的 `message_id` + 回读结果为准。
+
+**另外：`GET /im/v1/messages/{id}` 查「媒体（视频）」消息会回 HTTP 500**（2026-11-29 实测，同一条通道查 audio 正常返回 `file_key` + `duration`）。所以核对视频不要用单条详情接口，用发送返回的 `msg_type` / `thread_id` 加列表回读。
 
 ## 4 验收：发完自己看一遍
 
