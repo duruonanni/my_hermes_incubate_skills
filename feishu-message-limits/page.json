@@ -127,16 +127,16 @@
           "rows": [
             [
               {
-                "en": "图片 ≤ 10 MB（官方）",
-                "zh": "图片 ≤ 10 MB（官方）"
+                "en": "Bot-uploaded images ≤ 10 MB (official)",
+                "zh": "机器人上传图片 ≤ 10 MB（官方）"
               },
               {
-                "en": "Rejected; a 19.4 MB PNG returned 234001 Invalid request param in testing (generic code, not 234006)",
-                "zh": "拒收；实测 19.4 MB 的 PNG 回 234001 Invalid request param（不是体积专用错误码，别按 234006 找）"
+                "en": "Rejected. 19.4 MB PNG → 234001 Invalid request param; 12.4 MB JPEG → 234006 — same limit, code varies by format. Images sent by the Feishu client are not bound by this (13.3 MB landed fine)",
+                "zh": "拒收。19.4 MB PNG 回 234001、12.4 MB JPEG 回 234006——同一个限制，码随格式不同；客户端发图不受此限（13.3 MB 实测落地）"
               },
               {
-                "en": "Compress, or send as a file (30 MB cap)",
-                "zh": "压缩，或当文件发（文件上限 30 MB）"
+                "en": "Compress / re-encode, or send it as a file (30 MB limit)",
+                "zh": "压缩/转码，或当文件发（文件上限 30 MB）"
               }
             ],
             [
