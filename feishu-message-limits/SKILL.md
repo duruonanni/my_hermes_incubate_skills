@@ -1,7 +1,7 @@
 ---
 name: feishu-message-limits
 description: 飞书发消息的硬限制与踩坑：体积、错误码、话题、语音、表格。
-version: 1.1.4
+version: 1.1.5
 author: duruo
 x-source: self-built
 license: MIT
@@ -42,13 +42,18 @@ metadata:
 | 读话题消息要 `im:message.group_msg` 权限 | 群话题回 `230027`；DM 话题通常能读 | 发消息时自己缓存锚点 `(chat_id, thread_id)`，别依赖读历史 |
 | **语音的 `msg_type` 是 `audio`** | `media` 是视频；上传类型与消息类型不匹配会回 `230055` | 按类型分派：语音 `audio`、视频 `media`、普通文件 `file` |
 | 语音必须 `.opus` | `file_name=xxx.mp3` + `file_type=opus` 回 HTTP 400 | 先转码，且**文件名也要是 `.opus`** |
-| 上传时传 `duration`（毫秒） | 不传则播放器显示不出时长 | 用 `ffprobe` 读时长后一起传 |
+| 上传时传 `duration`（毫秒） | 不传 → 气泡显示 **0:00**（能点开播，进度条不动，看着像文件坏了）；回读 `body.content.duration` 是 `0` | 用 `ffprobe` 读时长塞进**上传体**；消息 `content` 里再写一遍可有可无 |
 | 语音时长：**平台没有限制**，脚本默认 60 秒 | 2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 `duration:74626`）。常见的「60 秒」出自语音识别 `file_recognize` 的「less than 60s」，那是 ASR 不是 IM | 60 秒是脚本的 UX 默认值，`--max-audio-sec` 可调；长内容建议发文件 |
 | 图片和文件是两个接口 | 图片走 `/im/v1/images`（`image_type=message`），文件走 `/im/v1/files`；混用拿不到 key | 按类型分派，别用同一个上传函数 |
 | 消息含 markdown 痕迹会被转成 `post` | 单个换行变软换行、短横线列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
 | 表格单元格里不能放 markdown | `**`、反引号、`[]()` 会原样显示或把整行拆坏 | 单元格纯文本；强调写在表格外 |
 | 普通消息表格 ≤4 列才好读 | 手机端横向滚动 | 更多列用 Card JSON 2.0 `table` 组件（上限 50 列） |
 | 话题标题 = 首条消息正文，头像 = 首条发送者 | `GET/PATCH /im/v1/threads/<id>` 返回 `404 page not found`（端点不存在，不是权限） | 没有接口可改；要固定的名字就建独立群，群名可用 `PUT /im/v1/chats/<chat_id>` 修改 |
+
+> **0:00 气泡怎么定位（2026-11-29 实测三组合）**：同一个 opus、同一个话题，只改上传体与消息体的 `duration`——
+> ① 两处都不给 → 读回 `duration: 0`，气泡 0:00；② 只在上传体给 `3486`、`content` 只写 `file_key` → 读回 `3486`，气泡正常；
+> ③ 两处都给 → 同样 `3486`。结论：**上传体那条是关键**，`content` 里的 `duration` 可有可无。
+> 判据固定用 `GET /im/v1/messages/{id}` 看 `body.content.duration` 是否为 0，别凭「能不能播」判断（0:00 的气泡照样能播）。
 
 ## 2 用脚本发（不用自己拼 multipart）
 

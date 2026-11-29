@@ -4,7 +4,7 @@
 
 - 人读版（中英双语）：[`feishu-message-limits.html`](feishu-message-limits.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.1.4**
+- 版本：**1.1.5**
 
 ## 装
 
@@ -63,7 +63,7 @@ cd ~/.hermes/skills/feishu-message-limits && python3 scripts/doctor.py --env <�
 | 读话题历史 | 群话题回 230027（要 im:message.group_msg）；DM 话题通常能读 | 发送时按 (chat_id, thread_id) 缓存锚点，不依赖读历史 |
 | 语音的 msg_type 是 audio | 语音用 msg_type=audio；media 是视频。与上传类型不匹配会回 230055 | 按类型分派：语音 audio、视频 media |
 | 语音必须是 .opus | 文件名 xxx.mp3 配 file_type=opus → HTTP 400 | 先转码，上传名也改成 .opus |
-| 上传带 duration | 上传接口接受 duration（毫秒）；不传则播放器显示不出时长 | 用 ffprobe 读出时长后传进去 |
+| 上传带 duration | 上传接口接受 duration（毫秒）；不传则气泡显示 0:00（能播、进度条不动） | 用 ffprobe 读出时长塞进上传体；content 里再写一遍可有可无 |
 | 语音时长：平台没有限制，脚本默认 60 秒 | 2026-11-29 复核：上传 / 发送 / 消息内容三页都没写语音秒数；实测 74.6 秒语音正常发送（气泡显示 1:14，消息体 duration:74626）。常见的「60 秒」出自语音识别 file_recognize 的「less than 60s」，那是 ASR 不是 IM | 60 秒是脚本的 UX 默认值，--max-audio-sec 可调；长内容建议发文件 |
 | 两个上传接口 | 图片走 /im/v1/images，文件走 /im/v1/files；混用拿不到 key | 按类型分派，不要一个函数通吃 |
 | markdown 会被识别成 post | 单个换行变软换行，短横线列表被合并成一行 | 长报告写文档，消息只发链接 + 三行结论 |
