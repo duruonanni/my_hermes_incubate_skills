@@ -64,6 +64,9 @@ tail -3 ~/.offsite-backup/logs/backup.log        # 只认「备份完成」那�
 `BACKUP_REPO` 统一写 `rclone:<remote名>:<路径>`，换云盘只改这一行 + `rclone config`。
 「实测」= 本机真跑过上传；「可配」= 后端存在、参数可读，但**没有**做真实上传测试。
 
+版本：建议 rclone ≥1.65。**发行版仓库常偏旧**（Debian 13 trixie 是 1.60.1），而 iCloud Drive 要 ≥1.69 ——
+装官方单文件版放 `~/.local/bin` 最省事，`doctor.py` 会读版本并对 iCloud 场景直接判缺口。
+
 | 网盘 | 后端 | 要准备什么 | 状态 |
 |---|---|---|---|
 | OneDrive | `onedrive` | 浏览器授权一次；无头机器要手工搬回调 URL（见 3.6） | 实测（个人版，每日跑） |
@@ -214,6 +217,8 @@ rclone 的 onedrive 后端没有 device-code 流程，首次也要有浏览器�
   （restic 自己的快照是完整的，只是台账这一栏会漏报）。
 - **direct 模式**：只允许一个源、不能配 `BACKUP_SQLITE`、`BACKUP_EXCLUDES` 不生效；
   它省一份磁盘，换来少两层保护。
+- **源缺一个就整轮失败**：配置里的源不存在（路径写错、盘没挂上）时 `backup.sh` 直接退出 2，
+  不做「少备一份还写完成」的部分成功。
 
 ## 5 用起来（顺序别换）
 
@@ -272,11 +277,16 @@ NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://examp
 ```bash
 # ① 日志最后一行是完成，不是开始（手跑和定时跑都写同一份日志）
 tail -3 ~/.offsite-backup/logs/backup.log
-# ② 最近一次运行的退出状态（定时器跑过之后才有，手跑看不到）
+# ② 定时器真的在跑（is-enabled 会骗人，看 is-active）
+systemctl --user is-active offsite-backup.timer
 systemctl --user show offsite-backup.service -p Result -p ExecMainStatus --value
 # ③ 仓库里能列出快照，份数没有无限增长
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password snapshots | tail -5
 ```
+
+`doctor.py` 把这几条也自动查了：上次成功超过 3 天、定时器不是 active、`loginctl Linger=no`，
+都会报出来（前两条算硬缺口、退出码 1）。无桌面机器没开 linger 时，退出登录后用户级定时器会停 ——
+这是「每天都跑」的前提，不是可选项。
 
 台账 `index.html` 里能看到「本次新增/改动/删除」和「按保留策略删掉了哪份」——
 这一页就是给人看的验收证据。
@@ -323,4 +333,6 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 - **密码与凭据**：仓库密码文件与 `rclone.conf` 都是 600、只放本机；丢了仓库密码就永久打不开。
   如果 `BACKUP_SOURCES` 写了整个家目录，记得把 `~/.config/rclone`、`~/.config/offsite-backup`
   这类含凭据的目录排除掉 —— 否则备份本身就成了凭据副本。
+- **配置文件的权限边界**：`backup.conf` 是被 bash `source` 的，写成什么就执行什么。
+  不要用别人给你的配置；`doctor.py --fix` 只会提示新建密码文件，不会覆盖已有的。
 - **代价**：`STAGE_MODE=copy` 多占一份和源同量级的磁盘（暂存副本），换来多源合并与数据库一致性。

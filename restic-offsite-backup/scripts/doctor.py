@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+from datetime import datetime, timezone
 
 DEFAULTS = {
     "BACKUP_WORK": os.path.expanduser("~/.offsite-backup"),
@@ -89,7 +90,6 @@ def main() -> int:
     print(f"ok   Python     {sys.version.split()[0]}")
     if sys.version_info < (3, 9):
         problems.append("需要 Python ≥3.9")
-
     conf = load_conf(a.config)
     if not conf:
         print("结论：配置缺失，先把 backup.conf.example 复制过去再跑")
@@ -109,6 +109,26 @@ def main() -> int:
             print(f"ok   {tool:9} {path}")
         else:
             problems.append(f"缺 {tool}（{hint}）")
+
+    # 发行版仓库里的 rclone 常常偏旧（Debian 13 是 1.60.1），iCloud Drive 要 ≥1.69
+    ver = {}
+    rc, out = run(["rclone", "version"], timeout=15)
+    if rc == 0:
+        m = re.search(r"rclone v(\d+)\.(\d+)", out)
+        if m:
+            ver["rclone"] = (int(m.group(1)), int(m.group(2)))
+    rc, out = run(["restic", "version"], timeout=15)
+    if rc == 0:
+        m = re.search(r"restic (\d+)\.(\d+)", out)
+        if m:
+            ver["restic"] = (int(m.group(1)), int(m.group(2)))
+    if "restic" in ver and ver["restic"] < (0, 16):
+        problems.append(f"restic {ver['restic'][0]}.{ver['restic'][1]} 太旧（需要 ≥0.16；用官方单文件版）")
+    if "rclone" in ver and ver["rclone"] < (1, 65):
+        warns.append(f"rclone {ver['rclone'][0]}.{ver['rclone'][1]} 偏旧（建议 ≥1.65；Debian 13 仓库里是 1.60.1，"
+                     f"用官方单文件版放 ~/.local/bin）")
+    if "rclone" in ver and ver["rclone"] < (1, 69) and "iclouddrive" in conf.get("BACKUP_REPO", ""):
+        problems.append("iCloud Drive 后端要 rclone ≥1.69，当前版本不够（apt 装的通常是 1.60.x）")
 
     repo = conf.get("BACKUP_REPO", "")
     if not repo:
@@ -233,16 +253,43 @@ def main() -> int:
         else:
             print(f"ok   定时器      TimeoutStartSec={timeout_s}s（还没有实测耗时，跑过一次再复检）")
 
-    # 最后一次成功有多久了
+    # 最后一次成功有多久了 —— 这条正是本包想抓住的「静默停摆」
     if os.path.isfile(status):
         try:
             d = json.load(open(status, encoding="utf-8"))
-            print(f"ok   最近成功   {d.get('finished', '—')}（{d.get('seconds', '?')} 秒）")
-        except (json.JSONDecodeError, OSError):
+            finished = d.get("finished", "")
+            print(f"ok   最近成功   {finished or '—'}（{d.get('seconds', '?')} 秒）")
+            if finished:
+                ts = datetime.fromisoformat(str(finished).replace("Z", "+00:00"))
+                age_days = (datetime.now(timezone.utc) - ts.astimezone(timezone.utc)).days
+                if age_days >= 3:
+                    problems.append(f"上次成功备份在 {age_days} 天前：备份可能已经停了。"
+                                    f"别只看 is-enabled，按 SKILL.md 第 8 节的顺序排查")
+                else:
+                    print(f"ok   备份时效   {age_days} 天前成功过")
+        except (json.JSONDecodeError, OSError, ValueError, TypeError):
             pass
 
+    # 定时器与用户管理器：is-enabled 会骗人，is-active 才是真的
+    if shutil.which("systemctl") and os.path.isfile(unit):
+        rc, out = run(["systemctl", "--user", "is-active", "offsite-backup.timer"], timeout=15)
+        active = out.strip()
+        rc2, out2 = run(["systemctl", "--user", "is-enabled", "offsite-backup.timer"], timeout=15)
+        enabled = out2.strip()
+        if active != "active":
+            problems.append(f"定时器状态是 {active or '未知'}（不是 active）：enabled 不代表在跑；"
+                            f"systemctl --user restart offsite-backup.timer 重新武装")
+        else:
+            print(f"ok   定时器     active（enabled={enabled or '?'}）")
+        if shutil.which("loginctl") and hasattr(os, "getuid"):
+            rc3, out3 = run(["loginctl", "show-user", os.environ.get("USER", ""),
+                             "-p", "Linger", "--value"], timeout=10)
+            if rc3 == 0 and out3.strip().lower() not in ("yes", "1"):
+                warns.append("loginctl Linger=no：无桌面机器退出登录后用户级定时器会停；"
+                             "建议 loginctl enable-linger <用户名>，否则「每天都跑」的前提不成立")
+
     print("\n已知硬约束（脚本已按这些设计）：")
-    for line in ("TimeoutStartSec 必须大于最慢一次备份的 2 倍，RestartSec 必须大于一次备份耗时",
+    for line in ("TimeoutStartSec 必须大于最慢一次备份的 1.5–2 倍，RestartSec 必须大于一次备份耗时",
                  "restic forget 必须带 --group-by ''，否则保留策略一份都不删",
                  "暂存路径必须固定，路径带时间戳会让每次备份都全量重读",
                  "sqlite 用 .backup 快照，别直接拷 .db（WAL 没合并，恢复会撕裂）",
@@ -258,11 +305,18 @@ def main() -> int:
         for p in problems:
             print("  -", p)
         if a.fix:
-            print("\n修法提示：")
-            print("  cp backup.conf.example ~/.config/offsite-backup/backup.conf   # 再改 BACKUP_SOURCES / BACKUP_REPO")
-            print("  openssl rand -base64 32 > ~/.config/offsite-backup/restic-password && chmod 600 ~/.config/offsite-backup/restic-password")
+            print("\n修法提示（已存在的文件不要覆盖）：")
+            if not os.path.isfile(os.path.expanduser(
+                    conf.get("BACKUP_PASS_FILE") or "~/.config/offsite-backup/restic-password")):
+                print("  openssl rand -base64 32 > ~/.config/offsite-backup/restic-password"
+                      " && chmod 600 ~/.config/offsite-backup/restic-password")
+                print("      # 这是新建；已经有了就别重跑，覆盖等于把仓库锁死")
+            if not os.path.isfile(a.config):
+                print("  cp backup.conf.example ~/.config/offsite-backup/backup.conf"
+                      "   # 再改 BACKUP_SOURCES / BACKUP_REPO")
             print("  rclone config          # 建一个 remote，名字要和 BACKUP_REPO 里的一致")
-            print("  restic -r <BACKUP_REPO> init    # 只做一次；密码就是上面那份文件里的内容")
+            print('  restic -r "<BACKUP_REPO>" --password-file "<BACKUP_PASS_FILE>" init'
+                  '    # 只做一次；密码文件就是配置里那个路径')
         return 1
     print(f"\n结论：环境就绪（{len(warns)} 条警告，不影响备份）" if warns else "\n结论：环境就绪")
     return 0

@@ -21,7 +21,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---
-Third-party components are NOT covered by this license:
-- cosyvoice.cpp runtime: MIT (https://github.com/Lourdle/cosyvoice.cpp)
-- Fun-CosyVoice3-0.5B-2512 weights and GGUF pack: Apache-2.0
-- llama.cpp / libggml: MIT
+This package calls external programs and does not redistribute them:
+
+- restic — BSD-2-Clause (https://github.com/restic/restic)
+- rclone — MIT (https://github.com/rclone/rclone)
+- rsync — GPL-3.0 (https://rsync.samba.org)
+- sqlite3 — public domain (only needed when BACKUP_SQLITE is set)
+
+Their licenses apply to those programs, not to this package's code.

@@ -42,6 +42,30 @@ bash scripts/backup.sh --dry-run && bash scripts/backup.sh
 systemctl --user enable --now offsite-backup.timer
 ```
 
+# 方式三：整仓克隆（想同时看多个 Skill、或改 _page/ 生成器）
+git clone https://github.com/duruonanni/my_hermes_incubate_skills.git
+cd my_hermes_incubate_skills/restic-offsite-backup && bash install.sh
+```
+
+`install.sh` 会检查前置命令、生成配置（`~/.config/offsite-backup/backup.conf`）、
+生成仓库密码（600，**丢了这份密码仓库就永久打不开**）、装 systemd 用户单元，最后跑一次体检。
+新装的机器体检会报「还差 3–4 项」并退出 1 —— 那是配置还没填，不是装坏了。
+备份 `.db` 才需要 `sqlite3`；不需要 systemd 时用 cron 调同一个脚本。
+重跑 `install.sh` **不会覆盖**已存在的单元（你调过的超时会保留），要重装加 `--force-units`。
+
+装完继续（细节见下面的分节，或 `SKILL.md` 的第 5 节）：
+
+```bash
+$EDITOR ~/.config/offsite-backup/backup.conf   # 源目录、仓库、代理、告警
+rclone config                                  # 建 remote，名字与 BACKUP_REPO 一致
+restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password init
+python3 scripts/doctor.py                      # 建好 remote 并 init 之后，这里应该 0 缺口
+bash scripts/backup.sh --dry-run && bash scripts/backup.sh
+systemctl --user enable --now offsite-backup.timer
+```
+
+`backup.conf` 会被 bash 直接 source（不是纯文本解析器）：**别人给的配置等于一段脚本**，只用你自己写的。
+
 **方式二的两个注意点**
 
 - **本机实测：这条命令只打印一行 `Fetching:` 然后退出 0，目录没有落地**（2026-11-29）。同一台机器上
@@ -167,13 +191,13 @@ timeout 35 rclone copyto ~/.offsite-backup/probe.bin <remote>:speedtest.bin --st
 | 仓库密码 | install.sh 生成（600），丢了仓库永久打不开，另存一份到密码管理器 |
 | 磁盘 | STAGE_MODE=copy 会多占一份和源同量级的空间 |
 | 禁止 | 把密码写进脚本、命令行参数或提交记录 |
+| rclone 版本 | 建议 ≥1.65；iCloud Drive 要 ≥1.69。Debian 13 仓库里是 1.60.1，装官方单文件版 |
 
 ### 5.2 先装，再改配置
 
 ```bash
 bash install.sh                 # 检查依赖 + 生成配置/密码/单元（不需要 root）
-$EDITOR ~/.config/offsite-backup/backup.conf
-python3 scripts/doctor.py       # 配置改完再体检：此时应该 0 缺口
+python3 scripts/doctor.py       # 配置改完先体检一次（这时会因为没 remote/没 init 报缺口，正常）
 ```
 
 ### 5.3 仓库只 init 一次
@@ -183,6 +207,10 @@ rclone config                    # 建 remote，例如 onedrive
 restic -r "rclone:myremote:backup" \
   --password-file ~/.config/offsite-backup/restic-password init
 ```
+
+> **配置文件会被 bash 执行**
+>
+> backup.sh 是 source 这份配置的，所以它其实是脚本，不是纯键值文件。不要用别人给的配置，权限保持 600。
 
 ## 6. 怎么用
 
