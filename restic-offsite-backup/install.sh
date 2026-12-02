@@ -90,7 +90,8 @@ fi
 if [ "$MAKE_UNITS" = 1 ]; then
     if command -v systemctl >/dev/null 2>&1; then
         mkdir -p "$UNIT_DIR"
-        for u in offsite-backup.service offsite-backup.timer; do
+        for u in offsite-backup.service offsite-backup.timer \
+                 offsite-restore-verify.service offsite-restore-verify.timer; do
             src="$SCRIPT_DIR/templates/$u"
             [ -f "$src" ] || die "缺少模板：$src"
             if [ -f "$UNIT_DIR/$u" ] && [ "$FORCE_UNITS" = 0 ]; then
@@ -102,6 +103,7 @@ if [ "$MAKE_UNITS" = 1 ]; then
                 say "ok   已备份旧单元：$UNIT_DIR/$u.bak-*"
             fi
             sed -e "s|__SCRIPT__|$SCRIPT_DIR/scripts/backup.sh|g" \
+                -e "s|__VERIFY_SCRIPT__|$SCRIPT_DIR/scripts/restore-verify.sh|g" \
                 -e "s|__CONF__|$CONF|g" "$src" > "$UNIT_DIR/$u.tmp" || die "写单元失败：$u"
             mv -f "$UNIT_DIR/$u.tmp" "$UNIT_DIR/$u"
             say "ok   已生成 $UNIT_DIR/$u"

@@ -1,0 +1,12 @@
+# 由 install.sh 生成到 ~/.config/systemd/user/offsite-restore-verify.timer
+[Unit]
+Description=Verify monthly that the offsite backup can actually be restored
+
+[Timer]
+# 每月 1 号 22:30：错开凌晨的备份窗口，也避开上班时段的大流量
+OnCalendar=*-*-1 22:30:00
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

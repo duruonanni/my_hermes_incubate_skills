@@ -980,6 +980,23 @@
             "en": "index.html shows snapshot count, repo size, cloud free space, and per-day added / changed / removed files, plus which old snapshots retention deleted. restic's own forget output only says how many snapshots it dropped, never what changed.",
             "zh": "index.html 上能看到快照数、仓库占用、云端余量，以及每一天新增/改动/删除的文件，还有保留策略删掉了哪几份旧快照。restic 自己的 forget 输出只说删了几份，从来不说变了什么。"
           }
+        },
+        {
+          "type": "code",
+          "lang": "bash",
+          "text": "# ④ 真的恢复一次：抽样查仓库 → 还原最新快照 → 逐文件比 SHA256 → 查数据库 → 删临时目录\nbash scripts/restore-verify.sh --quick   # 只还原小目录，几分钟（建议每周）\nbash scripts/restore-verify.sh           # 全量（建议每月）"
+        },
+        {
+          "type": "callout",
+          "kind": "warn",
+          "title": {
+            "en": "Exit codes separate \"data is bad\" from \"network was slow\"",
+            "zh": "退出码把「数据坏了」和「网络慢」分开"
+          },
+          "body": {
+            "en": "0 = restorable; 1 = content or database check failed (look at it); 2 = could not finish (config, unreachable repo, slow drive — not a backup defect). Full verification pulls the whole snapshot back, so run it monthly, not daily.",
+            "zh": "0 = 能恢复；1 = 内容或数据库校验失败（要人看）；2 = 没跑完（配置、仓库不可达、云盘太慢 —— 不是备份缺陷）。全量验证会把整份数据拉回来，按月跑，别按天。"
+          }
         }
       ]
     },

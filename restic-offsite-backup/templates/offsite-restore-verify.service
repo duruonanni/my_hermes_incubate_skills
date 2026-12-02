@@ -1,0 +1,14 @@
+# 由 install.sh 生成到 ~/.config/systemd/user/offsite-restore-verify.service
+[Unit]
+Description=Restore verification: really restore the latest snapshot and compare
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=__VERIFY_SCRIPT__ --config __CONF__
+# 全量验证要把整份数据拉回来：2 GB 级常见十几到几十分钟。
+# 这里给足上限；脚本内部 VERIFY_TIMEOUT_RESTORE 会先自我止损并以退出码 2 结束，
+# 不要反过来让 systemd 先杀 —— 那样会留下半成品目录和 restic 锁。
+TimeoutStartSec=5400
+# 不在失败后连锁重跑：云盘慢的时候连跑几轮只会更慢、还占配额

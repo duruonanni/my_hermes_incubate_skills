@@ -13,6 +13,10 @@ __pycache__/
 out/
 work/
 
+# 个人标识清单（check_no_private.sh 读它，不随仓库发布）
+.private-words
+*/**/.private-words
+
 .env
 .env.*
 !.env.example

@@ -56,3 +56,17 @@ NOTIFY_CMD=""
 # 台账（index.html + 备份台账.md + ledger.json）上传到哪；留空则只留本地
 # 例：LEDGER_UPLOAD="rclone:myremote:backup-docs"
 LEDGER_UPLOAD=""
+
+# ---- 恢复验证（scripts/restore-verify.sh）----
+# 它真把最新快照还原回来、逐文件比对 SHA256、查数据库，然后删掉临时目录。
+# 备份跑成功 ≠ 能恢复，这项才是那条结论。
+# --quick 只还原下面列出的顶层条目（几分钟出结论，适合每周）；不带 --quick 是全量（每月）。
+VERIFY_QUICK_PATHS="config.yaml db .env auth.json"
+# 比对时按后缀忽略：SQLite 的运行时旁支文件不是内容，算进去会误报「多出文件」
+VERIFY_IGNORES="-wal -shm -journal"
+# 超时（秒）。⚠ 必须比调度器的上限短（cron 的 no_agent 任务上限是 3600），
+#   否则会被调度器腰斩 → 留下 restic 锁和半成品目录，下一轮直接失败。
+VERIFY_TIMEOUT_CHECK=900
+VERIFY_TIMEOUT_RESTORE=2700
+# >0 时保留最近 N 天的还原目录（排查用）；0 = 每次跑完就删
+VERIFY_KEEP_DAYS=0

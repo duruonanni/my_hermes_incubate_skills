@@ -1,5 +1,38 @@
 # CHANGELOG
 
+## 1.1.0 — 2026-12-02
+
+补上包里最大的缺口：**只有「备份跑成功」，没有「备份能不能恢复」**。以下都来自一次真实排障
+（一次完整的还原验证 + 一次云盘限速事故）。
+
+### 新增
+
+- `scripts/restore-verify.sh`：抽样查仓库完整性 → 真的还原最新快照 → 与暂存逐文件比对
+  （大小 + SHA256）→ 对 `BACKUP_SQLITE` 里的库查 `integrity_check` → 删临时目录。
+  退出码分三档：`0` 通过 / `1` 数据校验失败 / `2` 没跑完（配置、仓库不可达、云盘太慢）——
+  避免把网络抖动读成「备份坏了」。
+- `scripts/restore_verify_compare.py`：比对实现，可单独用。
+- `templates/offsite-restore-verify.{service,timer}`：每月 1 号 22:30 自动验一次；
+  `install.sh` 一并生成（`__VERIFY_SCRIPT__` 占位符）。
+- 配置项 `VERIFY_QUICK_PATHS` / `VERIFY_IGNORES` / `VERIFY_TIMEOUT_CHECK` /
+  `VERIFY_TIMEOUT_RESTORE` / `VERIFY_KEEP_DAYS`。
+- 失败**和「没跑完」（退出码 2）**都走 `NOTIFY_CMD` 告警：没跑完同样意味着
+  「这一轮没有证明备份可恢复」，不能静默。
+- `scripts/check_no_private.sh` 的个人标识词表移出仓库（`.private-words` 或 `PRIVATE_WORDS` 环境变量，
+  已加进 `.gitignore`）—— 原来把真名写死在检查脚本里，等于把要防的东西一起发布了。
+
+### 文档
+
+- 「快照是全量语义，不是基于上次的增量」：`data_added` 小是块去重、`parent snapshot`
+  只是读文件的加速提示；附一份用 `restic ls` 两份快照求差集的自证方法。
+- 3.7 下载被截断时 restic 会误报 `repository is damaged`：先重跑 `check`，
+  再用「数据文件名 = 内容哈希」比对那个 pack，别急着 `repair`。
+- 3.8 代理分流组的健康检查判据要和用途匹配：fallback 顺序即优先级，
+  手动切节点会被下次健康检查改回去。
+- 7.1 恢复验证（含退出码表、`-wal`/`-shm` 不参与比对、数据库告警要与源库对比）、
+  7.3 恢复之后（先停服务、所有权、派生索引重建）。
+- 「会崩的地方」新增四行：假损坏、从没验过恢复、验证被调度器腰斩留锁、`--include` 用相对路径。
+
 ## 1.0.1 — 2026-11-29
 
 第二轮复审（Grok，审 5372406）后的修正。1.0.0 的 tag 不再移动，这一版单独发。

@@ -299,7 +299,7 @@
           <dt data-en="Ledger files" data-zh="台账产物"></dt>
           <dd data-en="3 个" data-zh="3 个"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.0.1" data-zh="1.0.1"></dd>
+          <dd data-en="1.1.0" data-zh="1.1.0"></dd>
         </dl>
       </aside>
     </header>
@@ -512,6 +512,13 @@ restic -r &quot;rclone:myremote:backup&quot; \
             <strong data-en="The ledger page is the proof a human can read" data-zh="台账那一页就是给人看的证据"></strong>
             <p data-en="index.html shows snapshot count, repo size, cloud free space, and per-day added / changed / removed files, plus which old snapshots retention deleted. restic&#x27;s own forget output only says how many snapshots it dropped, never what changed." data-zh="index.html 上能看到快照数、仓库占用、云端余量，以及每一天新增/改动/删除的文件，还有保留策略删掉了哪几份旧快照。restic 自己的 forget 输出只说删了几份，从来不说变了什么。"></p>
           </div>
+          <pre><code># ④ 真的恢复一次：抽样查仓库 → 还原最新快照 → 逐文件比 SHA256 → 查数据库 → 删临时目录
+bash scripts/restore-verify.sh --quick   # 只还原小目录，几分钟（建议每周）
+bash scripts/restore-verify.sh           # 全量（建议每月）</code></pre>
+          <div class="callout warn">
+            <strong data-en="Exit codes separate &quot;data is bad&quot; from &quot;network was slow&quot;" data-zh="退出码把「数据坏了」和「网络慢」分开"></strong>
+            <p data-en="0 = restorable; 1 = content or database check failed (look at it); 2 = could not finish (config, unreachable repo, slow drive — not a backup defect). Full verification pulls the whole snapshot back, so run it monthly, not daily." data-zh="0 = 能恢复；1 = 内容或数据库校验失败（要人看）；2 = 没跑完（配置、仓库不可达、云盘太慢 —— 不是备份缺陷）。全量验证会把整份数据拉回来，按月跑，别按天。"></p>
+          </div>
         </section>
 
         <section id="broken">
@@ -567,7 +574,7 @@ restic -r &quot;rclone:myremote:backup&quot; \
           <p data-en="No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys." data-zh="包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"></p>
         </section>
 
-        <p class="footer" data-en="restic-offsite-backup · v1.0.1 · MIT" data-zh="restic-offsite-backup · v1.0.1 · MIT"></p>
+        <p class="footer" data-en="restic-offsite-backup · v1.1.0 · MIT" data-zh="restic-offsite-backup · v1.1.0 · MIT"></p>
       </main>
     </div>
   </div>

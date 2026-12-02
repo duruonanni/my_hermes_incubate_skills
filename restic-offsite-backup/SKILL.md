@@ -1,7 +1,7 @@
 ---
 name: restic-offsite-backup
-description: 每日异地增量备份到云盘（restic + rclone）：调度、保留、台账、排障。
-version: 1.0.1
+description: 每日异地增量备份到云盘（restic + rclone）：调度、保留、恢复验证、排障。
+version: 1.1.0
 author: duruo
 x-source: self-built
 license: MIT
@@ -39,6 +39,29 @@ metadata:
 
 ```bash
 tail -3 ~/.offsite-backup/logs/backup.log        # 只认「备份完成」那行的时间
+```
+
+### 快照是全量语义，不是「基于上次的增量」
+
+日志里 `data_added` 只有几百 MB、还带着 `parent snapshot: <上一份>`，很容易被读成「只存了差异、最新那份少东西」。
+其实是两层，别混：
+
+| 层 | 行为 |
+|---|---|
+| 快照层 | 每份都是那一刻的**完整目录树**，任意一份单独拿出来都能完整恢复 |
+| 存储层 | 文件切成内容分块、相同块只存一份（去重+压缩），所以**上传量**才小 |
+
+`parent snapshot` 只是「读文件时跳过大小和 mtime 都没变的」加速提示，不是数据依赖；
+删掉中间任何一份都不影响其他份（`prune` 只删「仅被已删快照引用」的块）。
+保留 14 份 = 最近 14 天各一份完整镜像，不是 14 个差异包。
+
+自证一次（暂存路径固定时，两份快照的文件清单应当只差源里真的增删）：
+
+```bash
+R="restic -r <repo> --password-file <pass>"
+$R ls <旧快照id> | sort > /tmp/snap-a.txt
+$R ls <新快照id> | sort > /tmp/snap-b.txt
+diff /tmp/snap-a.txt /tmp/snap-b.txt | head -20   # 差异应只对应源里真实增删的文件
 ```
 
 ## 1 流水线
@@ -205,6 +228,35 @@ rclone 的 onedrive 后端没有 device-code 流程，首次也要有浏览器�
 `--noproxy '*'` 必须加，否则本机请求也会被 `HTTP_PROXY` 带进代理。
 多个 drive 时认 id 与配置里 `drive_id` 相同的那个，选错会静默写到别的地方。
 
+### 3.7 下载被截断时，restic 会误报「仓库损坏」
+
+```
+Load(<data/xxxx>, 16879591, 0) returned error, retrying after 1 s: readFull: unexpected EOF
+download error: circuit breaker open for file <data/xxxx>
+The repository is damaged and must be repaired.
+```
+
+这串输出里唯一确定的事实是「这一块没读完」，不是「仓库坏了」。按顺序判断：
+
+1. 重跑 `restic check`（元数据 + 抽样数据块）：网络恢复后多数直接全绿；
+2. 还不过 → 单独下载那个 pack 文件，用 `sha256sum` 与**文件名**比对
+   （restic 的数据文件以内容哈希命名），一致就说明文件没坏，问题在传输或本地磁盘；
+3. 只有比对不一致才考虑 `restic repair`，动之前先把整个仓库复制一份。
+
+被腰斩的一轮通常还留下 `locks/<id>`，下一轮会报「repository is already locked exclusively」。
+确认没有进程在跑之后 `restic unlock` 即可，不要 `--remove-all` 扫别人的锁。
+
+### 3.8 代理分流：组的健康检查判据必须和用途匹配
+
+「能不能上网」和「能不能拉这个云盘」是两件事。实测过一组：fallback 组的健康检查用
+`http://www.gstatic.com/generate_204`，排第一的节点过检查完全正常，但对云盘内容 CDN **25 秒 0 字节**；
+同一时刻另外两个节点是 368 KB/s / 659 KB/s。指纹很典型：**元数据（列目录、`rclone about`）很快，文件下载几乎不动**。
+
+- fallback 的顺序就是优先级，把实测快的放前面 —— 健康检查只判「活着」；
+- 手动在面板上切节点不持久，下一次健康检查会切回去，要改配置；
+- 别用 `url-test` 挑云盘节点：延迟低 ≠ 吞吐高；
+- 判据指向目标服务自己的端点，不要用通用测速地址。
+
 ## 4 数据完整性：包做了哪些、边界在哪
 
 - **数据库**：`BACKUP_SQLITE` 里列的库会用 `sqlite3 .backup` 生成副本放进 `current/db/`，
@@ -255,12 +307,20 @@ python3 scripts/ledger.py --rebuild       # 只重画，不查仓库
 python3 scripts/ledger.py --no-upload     # 只生成本地文件
 ```
 
+装完先验一次「能不能恢复」，别等真出事才第一次恢复：
+
+```bash
+bash scripts/restore-verify.sh --quick   # 只还原小目录（VERIFY_QUICK_PATHS），几分钟出结论，适合每周跑
+bash scripts/restore-verify.sh           # 全量：真把最新快照拉回来、逐文件比对、查数据库，跑完自动删临时目录
+```
+
 脚本参数：
 
 | 脚本 | 参数 | 作用 |
 |---|---|---|
 | `scripts/backup.sh` | `--config` | 指定配置文件 |
 | `scripts/backup.sh` | `--dry-run` | 只打印源大小、暂存路径、保留策略，不写仓库 |
+| `scripts/restore-verify.sh` | `--config` / `--quick` / `--keep` | 指定配置 / 只验小目录 / 保留还原目录 |
 | `scripts/ledger.py` | `--init` / `--rebuild` | 登记基线 / 只重画 |
 | `scripts/ledger.py` | `--no-upload` / `--config` | 不上传 / 指定配置 |
 | `scripts/doctor.py` | `--config` / `--fix` | 指定配置 / 缺东西时打印修法 |
@@ -297,13 +357,39 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 
 ## 7 恢复
 
+### 7.1 先证明「恢复得回来」
+
+备份跑成功和备份能恢复是两件事。`scripts/restore-verify.sh` 把这件事做成一条命令：
+抽样检查仓库完整性 → 真的把最新快照还原到 `$BACKUP_WORK/restore-verify/` →
+与本地暂存逐文件比对（大小 + SHA256）→ 对 `BACKUP_SQLITE` 里的库做 `PRAGMA integrity_check` →
+删掉临时目录。退出码分三档，**别把网络问题当成备份坏了**：
+
+| 退出码 | 含义 | 该做什么 |
+|---|---|---|
+| 0 | 通过 | 什么都不用做 |
+| 1 | 数据校验不通过（缺失/内容不一致/库打不开） | 人看日志，考虑回滚到更早的快照 |
+| 2 | 没跑完（配置不全、仓库不可达、云盘太慢） | 修环境，别当成备份缺陷；同样会发告警 |
+
+两个必须知道的细节：
+
+- **SQLite 的 `-wal` / `-shm` / `-journal` 不参与比对**：只读查询也会生成这些文件，
+  不排除就会误报「还原多出文件」（`VERIFY_IGNORES` 可改）。
+- **数据库告警要和源库副本对比**：两边一样就是源库自身的毛病，脚本标 ⚠️ 而不是 ❌。
+
+节奏建议：**每周 `--quick`，每月全量**。全量要拉一整份数据回来，别每天跑；
+包里有 `templates/offsite-restore-verify.{service,timer}`（默认每月 1 号 22:30，
+时间/频率改 `OnCalendar` 一行即可），装上就有人替你验。
+失败和「没跑完」都会走 `NOTIFY_CMD` 告警。
+
+### 7.2 手动恢复
+
 ```bash
 # 找快照
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password snapshots
 # 恢复到空目录（不覆盖现有文件）
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password \
   restore latest --target ~/offsite-restore
-# 只捞一个文件
+# 只捞一个文件（--include 用快照内的绝对路径，写相对路径会静默什么都不还原）
 restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/restic-password \
   restore latest --target ~/offsite-restore --include "**/state.db"
 # 校验仓库完整性（全量读，慢；每月一次够）
@@ -312,6 +398,13 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 
 恢复出来的结构是暂存时的样子：`current/<源名>-<哈希>/…` 和 `db/<库名>`。
 `STAGE_MODE=direct` 时就是源目录的原始路径。
+
+### 7.3 恢复之后
+
+1. **先停服务再覆盖**：正在写的进程会把文件锁住或写脏，覆盖完再启动。
+2. **所有权和权限**：`restore` 用 `-a` 保留属性；跨机器恢复要注意 uid 不同（必要时 `chown -R`）。
+3. **数据库再查一遍**：`sqlite3 <db> "PRAGMA integrity_check;"` 应为 `ok`；
+   应用侧的全文索引、统计表这类**派生数据**如果报错，按该应用的官方命令重建即可（不涉及原始数据）。
 
 ## 8 会崩的地方
 
@@ -324,6 +417,10 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 | 日志里 `no parent snapshot found` | 暂存路径带时间戳，每天都是新路径 | 固定暂存路径（本包默认 `~/.offsite-backup/current`） |
 | restic 报 `<key/…> does not exist` | 多为云盘内容接口 401，被 restic 报成不存在 | 别 unlock、别重建；按 3.4 三步定位后重新授权 |
 | 上传只有几十 KB/s | 云盘域名走错代理节点 | 按 3.5 量吞吐，给云盘域名单独分组 |
+| `restic` 报 `repository is damaged and must be repaired` | 多半是下载被截断，不是真损坏 | 重跑 `check`；按 3.7 下载那个 pack 与文件名哈希比对 |
+| 备份一直绿，但从来不知道能不能恢复 | 没人做过恢复验证 | 上 `restore-verify.sh`：每周 `--quick`、每月全量 |
+| 恢复验证跑到一半被腰斩，下一轮报「仓库已被独占」 | 调度器有超时上限，脚本内部超时没设短 | 内部超时 < 调度器上限；`restic unlock` + 清临时目录 |
+| `restore --include` 什么都没还原 | 用了相对路径 | 用快照内的绝对路径（见 7.2） |
 | 恢复出来的 sqlite 打不开 | 直接拷了 `.db`，WAL 没合并 | 用 `sqlite3 .backup`，本包已内建 |
 | 两次备份撞在一起，暂存被删 | 手跑与定时任务重叠 | 本包用 `flock` 互斥（后到的直接跳过）；缺 `flock` 要装 util-linux |
 | `systemctl --user start` 卡住不返回 | oneshot 服务会阻塞到任务结束 | 后台跑，或用 `systemctl show -p ActiveState` 看状态 |

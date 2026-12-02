@@ -233,6 +233,9 @@ bash scripts/backup.sh --dry-run
 bash scripts/backup.sh                                    # 真跑一次
 systemctl --user enable --now offsite-backup.timer        # 确认没问题再交给定时器
 
+bash scripts/restore-verify.sh --quick  # 恢复验证（小目录，几分钟）：证明备份真能恢复
+bash scripts/restore-verify.sh          # 全量恢复验证（拉一整份回来逐文件比对，跑完自动删）
+
 python3 scripts/ledger.py --init        # 首次：把当前快照登记为基线
 python3 scripts/ledger.py --rebuild     # 只重画台账，不查仓库
 python3 scripts/ledger.py --no-upload   # 只生成本地文件
@@ -242,6 +245,7 @@ python3 scripts/ledger.py --no-upload   # 只生成本地文件
 |---|---|---|
 | scripts/backup.sh | --config | 指定配置文件 |
 | scripts/backup.sh | --dry-run | 只打印计划，不写仓库 |
+| scripts/restore-verify.sh | --quick / --keep | 只验小目录 / 保留还原目录 |
 | scripts/ledger.py | --init / --rebuild | 登记基线 / 只重画台账 |
 | scripts/ledger.py | --no-upload / --config | 不上传 / 指定配置 |
 | scripts/doctor.py | --config / --fix | 指定配置 / 缺东西时打印修法 |
