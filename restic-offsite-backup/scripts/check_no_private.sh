@@ -11,9 +11,10 @@ check "无绝对家目录路径"                     "grep -rIn '/home/[a-z]\+\|
 check "无内网 IP"                            "grep -rInE '\\b(10|127|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))(\\.[0-9]{1,3}){2,3}\\b' \"$DIR\""
 check "无 SSH 凭据"                          "grep -rInE 'root@|ssh -p [0-9]{2,}' \"$DIR\" --exclude=check_no_private.sh"
 
-# 个人标识清单不要写进仓库（写进去等于把要防的东西公开了）。
-# 放 ~/.private-words（每行一个词，或用 PRIVATE_WORDS 环境变量传 '词1|词2'）。
+# 个人标识清单不要写进仓库（写进去等于把要防的东西一起发布了）。
+# 依次找：$DIR/.private-words → ~/.private-words → PRIVATE_WORDS 环境变量。
 WORDS_FILE="$DIR/.private-words"
+[ -f "$WORDS_FILE" ] || WORDS_FILE="$HOME/.private-words"
 WORDS="${PRIVATE_WORDS:-}"
 if [ -f "$WORDS_FILE" ]; then
     extra="$(grep -vE '^\s*(#|$)' "$WORDS_FILE" | paste -sd'|' -)"
