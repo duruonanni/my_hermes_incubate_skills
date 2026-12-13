@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 1.1.1 — 2026-12-13
+
+文档补充，脚本未改。起因：Hermes 用户在 2026-12 之后一定会先看到官方的 `hermes backup`，
+旧版没有回答「那还要这个包干什么」。
+
+### 新增
+
+- **和 Hermes 自带的 `hermes backup` 怎么分工**（`SKILL.md` §4 末 + README/HTML 第 9 节）：
+  官方命令给本地 zip / `~/.hermes/state-snapshots/<时间戳>`，管「升级前回滚、换机器」；
+  本包管「每日异地 + 加密 + 去重 + 保留 + 台账」。附三条实测：`--quick` 一份约 **2.7 GB / 26 秒**、
+  `-o` 对 `--quick` 无效、那份快照会被每日保留策略删掉——避免把官方快照当长期备份。
+- **Hermes 场景的配置示例**：`BACKUP_SQLITE="$HOME/.hermes/state.db"`，
+  `BACKUP_EXCLUDES` 加 `cache/ logs/ state-snapshots/ backups/`。不填 SQLite 这一项就是裸拷，
+  可能拿到 WAL 撕裂状态（包里本来就有这个机制，缺的是现成示例）。
+- 同类方案对比表新增一行「Hermes 自带 `hermes backup`」。
+
+### 修
+
+- `README.md` 顶部手写区的版本号停在 **1.0.0**（生成区在 1.1.0 时没跟着改），已对齐到 1.1.1。
+  这是手写区唯一的版本号，`verify.sh` 不检查它，所以会静默漂移。
+
 ## 1.1.0 — 2026-12-02
 
 补上包里最大的缺口：**只有「备份跑成功」，没有「备份能不能恢复」**。以下都来自一次真实排障

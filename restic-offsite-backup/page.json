@@ -1276,8 +1276,25 @@
                 "en": "Only guarding against accidental deletion, fine with 30 days on the same account",
                 "zh": "只想防误删，能接受只有 30 天和同账号风险"
               }
+            ],
+            [
+              {
+                "en": "Hermes' built-in `hermes backup`",
+                "zh": "Hermes 自带 `hermes backup`"
+              },
+              {
+                "en": "You only want a local rollback point before an upgrade, or a one-shot move to another machine",
+                "zh": "只要本地的升级前回滚点，或一次性搬到另一台机器"
+              }
             ]
           ]
+        },
+        {
+          "type": "p",
+          "text": {
+            "en": "If you run Hermes: the built-in command and this package do different jobs. `hermes backup` produces a local zip or a state snapshot under `~/.hermes/state-snapshots/<timestamp>` — it moves a machine, it does not give you an off-site copy. Three measurements so you do not treat it as a small file: `--quick` takes ~2.7 GB and 26 s; `-o` has no effect on `--quick`; and the daily retention deletes that snapshot later. Use it for the one-off rollback point, use this package for the line that runs every day and lives on someone else's disk. Backing up `~/.hermes` with this package: put `$HOME/.hermes/state.db` in `BACKUP_SQLITE`, and exclude `cache/ logs/ state-snapshots/ backups/`.",
+            "zh": "如果你跑的是 Hermes：官方命令和这个包分工不同。`hermes backup` 产出本地 zip 或 `~/.hermes/state-snapshots/<时间戳>` 的状态快照——它能搬机器，不给异地副本。三条实测，别把它当小文件：`--quick` 一份约 2.7 GB、26 秒；`-o` 对 `--quick` 无效；那份快照之后会被每日保留策略删掉。所以：一次性的回滚点用它，每天都要在、且躺在别人盘上的那条线用本包。用本包备份 `~/.hermes` 时，把 `$HOME/.hermes/state.db` 写进 `BACKUP_SQLITE`，并把 `cache/ logs/ state-snapshots/ backups/` 排除掉。"
+          }
         }
       ]
     },

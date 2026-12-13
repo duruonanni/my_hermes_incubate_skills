@@ -1,7 +1,7 @@
 ---
 name: restic-offsite-backup
 description: 每日异地增量备份到云盘（restic + rclone）：调度、保留、恢复验证、排障。
-version: 1.1.0
+version: 1.1.1
 author: duruo
 x-source: self-built
 license: MIT
@@ -273,7 +273,30 @@ The repository is damaged and must be repaired.
 - **源缺一个就整轮失败**：配置里的源不存在（路径写错、盘没挂上）时 `backup.sh` 直接退出 2，
   不做「少备一份还写完成」的部分成功。
 
+### 和 Hermes 自带的 `hermes backup` 怎么分工
+
+Hermes 用户上手前通常会先问：官方已经有 `hermes backup` / `hermes import` 了，还要这个包干什么？
+
+| | `hermes backup`（官方） | 本包 |
+|---|---|---|
+| 产物 | 本地 zip / `~/.hermes/state-snapshots/<时间戳>` | restic 仓库（在云盘上） |
+| 解决什么 | 整机搬走、快速回滚到某个时刻 | 每日异地 + 加密 + 去重 + 保留策略 + 台账 |
+| 不解决什么 | 异地、历史版本、加密去重、失败告警 | 换机器时的一键还原体验 |
+
+三条实测，别把官方那份当「小快照」：
+
+- `hermes backup --quick` 一份实测 **2.7 GB / 26 秒**（含 sessions 与 state.db），不是几秒的小文件。
+- `-o <路径>` 对 `--quick` **无效**：zip 路径只属于全量备份，`--quick` 的产物固定落在 `~/.hermes/state-snapshots/`。
+- 那份产物会被「每日备份的保留策略」清掉（Hermes 自己的快照保留只留最近若干份），所以它**不能**当长期留存的备份。
+
+推荐姿势：官方那份管「升级前 / 换机器」这种一次性回滚点，本包管「每天都在、在云上、能对账」的那条线。
+
 ## 5 用起来（顺序别换）
+
+> **源是 `~/.hermes`（Hermes 用户）**：`BACKUP_SQLITE="$HOME/.hermes/state.db"`
+> （不填这一项，state.db 就是裸拷，可能拿到 WAL 撕裂状态）；
+> `BACKUP_EXCLUDES` 建议加 `cache/ logs/ state-snapshots/ backups/`——
+> 别把官方 `hermes backup` 的产物目录再备一遍。
 
 ```bash
 # 0 装：检查依赖 + 生成配置与仓库密码（600）+ systemd 单元（不碰 root）

@@ -6,7 +6,7 @@
 
 - 人读版（中英双语）：[`restic-offsite-backup.html`](restic-offsite-backup.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.0.0**
+- 版本：**1.1.1**
 
 它想解决的不是「怎么调 restic」，而是四个会让备份**静默失灵**的运维约束：定时器超时、
 保留策略分组、快照路径、云盘 401。这四条任意一条没处理好，表现都是「每天都有日志、看起来一直在跑」。
@@ -233,9 +233,6 @@ bash scripts/backup.sh --dry-run
 bash scripts/backup.sh                                    # 真跑一次
 systemctl --user enable --now offsite-backup.timer        # 确认没问题再交给定时器
 
-bash scripts/restore-verify.sh --quick  # 恢复验证（小目录，几分钟）：证明备份真能恢复
-bash scripts/restore-verify.sh          # 全量恢复验证（拉一整份回来逐文件比对，跑完自动删）
-
 python3 scripts/ledger.py --init        # 首次：把当前快照登记为基线
 python3 scripts/ledger.py --rebuild     # 只重画台账，不查仓库
 python3 scripts/ledger.py --no-upload   # 只生成本地文件
@@ -245,7 +242,6 @@ python3 scripts/ledger.py --no-upload   # 只生成本地文件
 |---|---|---|
 | scripts/backup.sh | --config | 指定配置文件 |
 | scripts/backup.sh | --dry-run | 只打印计划，不写仓库 |
-| scripts/restore-verify.sh | --quick / --keep | 只验小目录 / 保留还原目录 |
 | scripts/ledger.py | --init / --rebuild | 登记基线 / 只重画台账 |
 | scripts/ledger.py | --no-upload / --config | 不上传 / 指定配置 |
 | scripts/doctor.py | --config / --fix | 指定配置 / 缺东西时打印修法 |
@@ -288,6 +284,16 @@ restic -r "rclone:myremote:backup" \
 >
 > index.html 上能看到快照数、仓库占用、云端余量，以及每一天新增/改动/删除的文件，还有保留策略删掉了哪几份旧快照。restic 自己的 forget 输出只说删了几份，从来不说变了什么。
 
+```bash
+# ④ 真的恢复一次：抽样查仓库 → 还原最新快照 → 逐文件比 SHA256 → 查数据库 → 删临时目录
+bash scripts/restore-verify.sh --quick   # 只还原小目录，几分钟（建议每周）
+bash scripts/restore-verify.sh           # 全量（建议每月）
+```
+
+> **退出码把「数据坏了」和「网络慢」分开**
+>
+> 0 = 能恢复；1 = 内容或数据库校验失败（要人看）；2 = 没跑完（配置、仓库不可达、云盘太慢 —— 不是备份缺陷）。全量验证会把整份数据拉回来，按月跑，别按天。
+
 ## 8. 会崩的地方
 
 | 症状 | 真因 | 修法 |
@@ -316,6 +322,9 @@ restic -r "rclone:myremote:backup" \
 | Backrest | 要网页界面点选恢复、看历史任务 |
 | Syncthing | 要的是多设备实时同步，不是历史版本 |
 | 云盘自带版本管理 | 只想防误删，能接受只有 30 天和同账号风险 |
+| Hermes 自带 `hermes backup` | 只要本地的升级前回滚点，或一次性搬到另一台机器 |
+
+如果你跑的是 Hermes：官方命令和这个包分工不同。`hermes backup` 产出本地 zip 或 `~/.hermes/state-snapshots/<时间戳>` 的状态快照——它能搬机器，不给异地副本。三条实测，别把它当小文件：`--quick` 一份约 2.7 GB、26 秒；`-o` 对 `--quick` 无效；那份快照之后会被每日保留策略删掉。所以：一次性的回滚点用它，每天都要在、且躺在别人盘上的那条线用本包。用本包备份 `~/.hermes` 时，把 `$HOME/.hermes/state.db` 写进 `BACKUP_SQLITE`，并把 `cache/ logs/ state-snapshots/ backups/` 排除掉。
 
 ## 10. 复用边界
 

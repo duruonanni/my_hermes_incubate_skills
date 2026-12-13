@@ -299,7 +299,7 @@
           <dt data-en="Ledger files" data-zh="台账产物"></dt>
           <dd data-en="3 个" data-zh="3 个"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.1.0" data-zh="1.1.0"></dd>
+          <dd data-en="1.1.1" data-zh="1.1.1"></dd>
         </dl>
       </aside>
     </header>
@@ -557,8 +557,10 @@ bash scripts/restore-verify.sh           # 全量（建议每月）</code></pre>
               <tr><td data-en="Backrest" data-zh="Backrest"></td><td data-en="You want a web UI to pick a restore and browse past runs" data-zh="要网页界面点选恢复、看历史任务"></td></tr>
               <tr><td data-en="Syncthing" data-zh="Syncthing"></td><td data-en="You want live multi-device sync, not history" data-zh="要的是多设备实时同步，不是历史版本"></td></tr>
               <tr><td data-en="Drive versioning" data-zh="云盘自带版本管理"></td><td data-en="Only guarding against accidental deletion, fine with 30 days on the same account" data-zh="只想防误删，能接受只有 30 天和同账号风险"></td></tr>
+              <tr><td data-en="Hermes&#x27; built-in `hermes backup`" data-zh="Hermes 自带 `hermes backup`"></td><td data-en="You only want a local rollback point before an upgrade, or a one-shot move to another machine" data-zh="只要本地的升级前回滚点，或一次性搬到另一台机器"></td></tr>
             </tbody>
           </table>
+          <p data-en="If you run Hermes: the built-in command and this package do different jobs. `hermes backup` produces a local zip or a state snapshot under `~/.hermes/state-snapshots/&lt;timestamp&gt;` — it moves a machine, it does not give you an off-site copy. Three measurements so you do not treat it as a small file: `--quick` takes ~2.7 GB and 26 s; `-o` has no effect on `--quick`; and the daily retention deletes that snapshot later. Use it for the one-off rollback point, use this package for the line that runs every day and lives on someone else&#x27;s disk. Backing up `~/.hermes` with this package: put `$HOME/.hermes/state.db` in `BACKUP_SQLITE`, and exclude `cache/ logs/ state-snapshots/ backups/`." data-zh="如果你跑的是 Hermes：官方命令和这个包分工不同。`hermes backup` 产出本地 zip 或 `~/.hermes/state-snapshots/&lt;时间戳&gt;` 的状态快照——它能搬机器，不给异地副本。三条实测，别把它当小文件：`--quick` 一份约 2.7 GB、26 秒；`-o` 对 `--quick` 无效；那份快照之后会被每日保留策略删掉。所以：一次性的回滚点用它，每天都要在、且躺在别人盘上的那条线用本包。用本包备份 `~/.hermes` 时，把 `$HOME/.hermes/state.db` 写进 `BACKUP_SQLITE`，并把 `cache/ logs/ state-snapshots/ backups/` 排除掉。"></p>
         </section>
 
         <section id="scope">
@@ -574,7 +576,7 @@ bash scripts/restore-verify.sh           # 全量（建议每月）</code></pre>
           <p data-en="No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys." data-zh="包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"></p>
         </section>
 
-        <p class="footer" data-en="restic-offsite-backup · v1.1.0 · MIT" data-zh="restic-offsite-backup · v1.1.0 · MIT"></p>
+        <p class="footer" data-en="restic-offsite-backup · v1.1.1 · MIT" data-zh="restic-offsite-backup · v1.1.1 · MIT"></p>
       </main>
     </div>
   </div>
