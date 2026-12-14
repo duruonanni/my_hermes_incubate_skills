@@ -399,7 +399,9 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
   不排除就会误报「还原多出文件」（`VERIFY_IGNORES` 可改）。
 - **数据库告警要和源库副本对比**：两边一样就是源库自身的毛病，脚本标 ⚠️ 而不是 ❌。
 
-节奏建议：**每周 `--quick`，每月全量**。全量要拉一整份数据回来，别每天跑；
+节奏建议：**每周 `--quick`，每月或每季度全量**（数据到 GB 级、云盘又慢的，拉长到每季度就够：
+周快检已经把仓库完整性和 99% 的文件验过了，剩下的只是大库整份能不能拉回来）。
+全量要拉一整份数据回来，别每天跑；
 包里有 `templates/offsite-restore-verify.{service,timer}`（默认每月 1 号 22:30，
 时间/频率改 `OnCalendar` 一行即可），装上就有人替你验。
 失败和「没跑完」都会走 `NOTIFY_CMD` 告警。
