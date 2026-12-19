@@ -53,9 +53,14 @@ PROXY=""
 NOTIFY_CMD=""
 
 # ---- 台账 ----
-# 台账（index.html + 备份台账.md + ledger.json）上传到哪；留空则只留本地
+# 完整文档（使用说明.md + index.html 看板 + 备份台账.md + ledger.json）上传到哪；留空则只留本地
 # 例：LEDGER_UPLOAD="rclone:myremote:backup-docs"
 LEDGER_UPLOAD=""
+
+# 可选：把「使用说明.html（看板）」与「备份台账.md」复制到 restic 仓库根目录，方便在网盘里直接点开
+# 只写这两份固定文档，不要往仓库目录放其他文件。
+# 例：LEDGER_REPO_ROOT="myremote:backup"（与 BACKUP_REPO 里的 remote:path 一致）
+LEDGER_REPO_ROOT=""
 
 # ---- 恢复验证（scripts/restore-verify.sh）----
 # 它真把最新快照还原回来、逐文件比对 SHA256、查数据库，然后删掉临时目录。

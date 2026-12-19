@@ -6,7 +6,7 @@
 
 - 人读版（中英双语）：[`restic-offsite-backup.html`](restic-offsite-backup.html)
 - 给 AI 执行的步骤：[`SKILL.md`](SKILL.md)
-- 版本：**1.1.1**
+- 版本：**1.2.0**
 
 它想解决的不是「怎么调 restic」，而是四个会让备份**静默失灵**的运维约束：定时器超时、
 保留策略分组、快照路径、云盘 401。这四条任意一条没处理好，表现都是「每天都有日志、看起来一直在跑」。
@@ -103,7 +103,7 @@ systemctl --user enable --now offsite-backup.timer
 |---|---|
 | 4 | 条会让备份静默失灵的硬约束 |
 | 9 | 种云盘后端（含本地盘） |
-| 3 | 个台账产物（html / md / json） |
+| 4 | 个说明与台账产物（使用说明 / 看板 html / 台账 md / json） |
 | 0 | 第三方 Python 依赖 |
 
 > **备份没报错，不等于备份在跑**
@@ -129,9 +129,10 @@ sources ──rsync──▶ ~/.offsite-backup/current/<name>-<hash>
                         ▼
    restic forget --host/--tag … --group-by '' --prune
                         ▼
-   ledger.py ──▶ index.html / 备份台账.md / ledger.json
+   ledger.py ──▶ 使用说明.md / index.html / 备份台账.md / ledger.json
                         ▼
-                 rclone copy (optional)
+   rclone copy docs (LEDGER_UPLOAD, optional)
+   rclone copyto 2 docs to repo root (LEDGER_REPO_ROOT, optional)
 ```
 
 暂存这一步解决三件事：多个源合并成一份快照、数据库先做一致性副本、排除项只维护一处。每个源在暂存区有自己稳定的一层目录，且每轮整棵重建 —— 从配置里移除的源不会继续出现在新快照里。
@@ -253,9 +254,13 @@ NOTIFY_CMD 是任意 shell 命令，消息作为第 1 个参数。用自带发�
 NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook "$1"'
 ```
 
+> **让使用说明和看板跟着备份一起放上云盘**
+>
+> LEDGER_UPLOAD 把完整文档目录（使用说明.md、index.html 看板、备份台账.md、ledger.json）上传到云盘；LEDGER_REPO_ROOT 再把 使用说明.html 与 备份台账.md 两份便签复制到 restic 仓库根目录。两个都留空则只保留本机文档；不要往仓库根目录放其他文件。
+
 > **台账里有文件名**
 >
-> index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。
+> 使用说明.md、index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD 或 LEDGER_REPO_ROOT）等于把这些也放上云盘 ——不想外传就都留空。不设这两个字段，包自己不会上传任何东西。
 
 > **没有 systemd？cron 跑同一个脚本**
 >

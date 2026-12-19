@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 1.2.0 — 2026-12-20
+
+### 新增
+
+- `scripts/ledger.py` 新增 **使用说明** 产物：`使用说明.md`（恢复步骤、验活方法 + 台账）与
+  `index.html` 页面里的说明区；文档目录产物从 3 个变为 4 个。
+- 新配置 `LEDGER_REPO_ROOT`：把 `使用说明.html`（看板）与 `备份台账.md` 复制到 restic 仓库根目录，
+  方便在网盘里直接点开。只复制这两份固定文件，不改动仓库其它对象；`backup.sh --dry-run` 同步显示。
+- `LEDGER_UPLOAD` / `LEDGER_REPO_ROOT` 都留空时仍只生成/保留本地文档，旧配置行为不变。
+
+### 验证
+
+- 在临时 restic 仓库实测 `backup.sh --dry-run`、正常备份和 `ledger.py --init`：本机 docs 与上传目录
+  各 4 个产物，仓库根目录出现 2 份文档；之后 `restic snapshots` 与 `check` 均通过。
+
 ## 1.1.1 — 2026-12-13
 
 文档补充，脚本未改。起因：Hermes 用户在 2026-12 之后一定会先看到官方的 `hermes backup`，

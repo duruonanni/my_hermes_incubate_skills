@@ -10,8 +10,9 @@
   python3 scripts/ledger.py --config ~/my.conf    # 指定配置
 
 产物（默认在 $BACKUP_WORK/docs/）：
-  index.html      现状卡 + 逐日台账 + 恢复命令（浏览器打开）
-  备份台账.md      同样内容的纯文本版
+  使用说明.md      备份说明（恢复步骤、验活方法）+ 台账
+  index.html      看板 + 说明 + 台账（浏览器打开）
+  备份台账.md      逐日台账纯文本版
   ledger.json     机器可读（供监控/后续分析）
 
 restic 自己的 forget 输出只回答「删了几份」，回答不了「昨天新增了什么、哪几份被删」。
@@ -94,9 +95,14 @@ class Env:
         self.host = conf.get("BACKUP_HOST") or (out.strip() if rc == 0 and out.strip() else
                                                 socket.gethostname().split(".")[0])
         self.upload = conf.get("LEDGER_UPLOAD", "")
+        self.repo_root = conf.get("LEDGER_REPO_ROOT", "")
         # 允许写 restic 风格的 rclone:remote:path，也允许直接写 rclone CLI 的 remote:path
         if self.upload.startswith("rclone:"):
             self.upload = self.upload[len("rclone:"):]
+        if self.repo_root.startswith("rclone:"):
+            self.repo_root = self.repo_root[len("rclone:"):]
+        self.keep_daily = conf.get("KEEP_DAILY", "14")
+        self.keep_weekly = conf.get("KEEP_WEEKLY", "8")
         self.proxy = conf.get("PROXY", "")
         self.state_dir = os.path.join(self.work, "state")
         self.docs_dir = os.path.join(self.work, "docs")
@@ -348,6 +354,13 @@ def render_html(env: Env, state: dict, now: datetime) -> str:
     repo = env.repo
     restore_cmd = (f"restic -r {repo} --password-file {env.pass_file} "
                    f"restore latest --target {os.path.join(env.work, 'restore')}")
+    root_docs_li = (
+        f"<li>网盘仓库根目录另存一份 <span class='mono'>使用说明.html</span> 与 "
+        f"<span class='mono'>备份台账.md</span>，可直接点开；除固定文档外不要往仓库目录放其他文件。</li>"
+        if env.repo_root else "")
+    upload_li = (
+        f"<li>完整文档上传到 <span class='mono'>{html.escape(env.upload)}</span>。</li>"
+        if env.upload else "")
 
     return f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -382,9 +395,21 @@ pre {{ background:#26221d; color:#f5efe2; padding:12px 14px; border-radius:8px; 
 .note {{ color:var(--muted); font-size:12px; }}
 ul.plain {{ background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 16px 12px 32px; }}
 </style></head><body><main>
-<h1>备份台账</h1>
+<h1>备份使用说明 / 台账</h1>
 <div class="sub">仓库 {html.escape(env.repo)} · 生成于 {now.strftime('%Y-%m-%d %H:%M')} · 本页由 scripts/ledger.py 生成，别手改</div>
 
+<h2>这份备份是什么</h2>
+<p class="note">每份快照都是那一刻的完整目录树；restic 在存储层加密、去重，所以上传量通常远小于逻辑体积。
+保留策略：每日保留最近 {html.escape(str(env.keep_daily))} 份、每周保留最近 {html.escape(str(env.keep_weekly))} 份。
+同目录的 <span class="mono">使用说明.md</span> 是可复制的纯文本说明。</p>
+<ul class="plain">
+<li>恢复前先还原到空目录，不要直接覆盖正在使用的文件。</li>
+<li>台账逐日记录新增/改动/删除与删掉的旧快照；重复项与历史明细见下表。</li>
+{root_docs_li}
+{upload_li}
+</ul>
+
+<h2>现状</h2>
 <div class="kpi">
   <div><strong>{snaps_known}</strong><span>仓库里的快照数</span></div>
   <div><strong>{human(last.get('repo_size'))}</strong><span>仓库占用</span></div>
@@ -463,6 +488,63 @@ def render_md(env: Env, state: dict, now: datetime) -> str:
               f"restic -r {env.repo} --password-file {env.pass_file} restore latest "
               f"--target {os.path.join(env.work, 'restore')}",
               "```", ""]
+    return "\n".join(lines)
+
+
+def render_usage_md(env: Env, state: dict, now: datetime) -> str:
+    """纯文本使用说明：给手机或任意编辑器看，不依赖浏览器。"""
+    runs = list(reversed(state["runs"]))
+    last = runs[0] if runs else {}
+    free = last.get("remote_free") or {}
+    docs_remote = env.upload or "（未配置 LEDGER_UPLOAD，文档只保留在本机 docs/ 目录）"
+    lines = [
+        "# 备份使用说明 / 台账",
+        "",
+        "这份文件说明备份仓库里有什么、怎么恢复，以及每天备份到底改动了什么。"
+        "由 `scripts/ledger.py` 在每次备份结束后生成。",
+        "",
+        "## 现状速览",
+        "",
+        f"- 生成时间：{now.strftime('%Y-%m-%d %H:%M')}",
+        f"- 备份仓库：`{env.repo}`",
+        f"- 保留策略：每日最近 {env.keep_daily} 份、每周最近 {env.keep_weekly} 份",
+        f"- 台账记录快照数：{len(state['known'])}　仓库占用：{human(last.get('repo_size'))}　"
+        f"云端剩余：{human(free.get('free'))}",
+        f"- 完整文档目录：{docs_remote}",
+        "",
+        "## 读之前先知道",
+        "",
+        "- 每份快照都是那一刻的**完整目录树**，任意一份都能单独恢复；"
+        "restic 在存储层做内容去重和加密，所以实际上传量通常远小于逻辑体积。",
+        "- `parent snapshot` 只是加速读取的提示，不是数据依赖；删掉中间某份不影响其他份。",
+        "- 保留策略由 `scripts/backup.sh` 每晚执行，只作用于本任务的 host + tag 范围。",
+    ]
+    if env.repo_root:
+        lines += [
+            "- 网盘仓库根目录放了两份便签文档：`使用说明.html`（看板）与 `备份台账.md`。"
+            "其余是 restic 自己管理的 config/data/index/keys/locks/snapshots，"
+            "除这两份固定文档外，不要往仓库目录放其他文件。",
+        ]
+    lines += ["", "## 怎么恢复", "",
+              "先恢复到空目录，核对无误后再替换正在使用的文件。", "",
+              "```bash",
+              f"restic -r {env.repo} --password-file {env.pass_file} snapshots",
+              f"restic -r {env.repo} --password-file {env.pass_file} restore latest "
+              f"--target {os.path.join(env.work, 'restore')}",
+              "```", "",
+              "只捞一个文件时在 `restore` 后加 `--include`（路径要在快照里能匹配到）：", "",
+              "```bash",
+              f"restic -r {env.repo} --password-file {env.pass_file} restore latest "
+              f"--target {os.path.join(env.work, 'restore')} --include '**/config.yaml'",
+              "```", "",
+              "恢复后先停掉会写这份数据的服务，再改写文件；数据库恢复后跑一次完整性检查。", "",
+              "## 怎么确认备份还活着", "",
+              "```bash",
+              f"tail -3 {os.path.join(env.work, 'logs', 'backup.log')}",
+              "systemctl --user show offsite-backup.service -p Result -p ExecMainStatus --value",
+              "bash scripts/restore-verify.sh --quick   # 还原小目录并逐文件比对",
+              "```", "",
+              "---", ""]
     return "\n".join(lines)
 
 
@@ -565,21 +647,36 @@ def main() -> int:
 
     idx = os.path.join(env.docs_dir, "index.html")
     md = os.path.join(env.docs_dir, "备份台账.md")
+    usage = os.path.join(env.docs_dir, "使用说明.md")
     js = os.path.join(env.docs_dir, "ledger.json")
+    ledger_md = render_md(env, state, now)
     open(idx, "w", encoding="utf-8").write(render_html(env, state, now))
-    open(md, "w", encoding="utf-8").write(render_md(env, state, now))
+    open(md, "w", encoding="utf-8").write(ledger_md)
+    open(usage, "w", encoding="utf-8").write(
+        render_usage_md(env, state, now) + "\n" + ledger_md)
     json.dump({"generated": now.isoformat(timespec="seconds"), "repo": env.repo,
                "known": state["known"], "runs": state["runs"],
                "removed_snapshots": state["removed_snapshots"]},
               open(js, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"已生成：{idx}")
 
-    if env.upload and not a.no_upload:
-        rc, out = run([env.rclone, "copy", env.docs_dir, env.upload, "--update"], timeout=900)
-        if rc != 0:
-            print(f"台账上传失败：{out.strip()[:200]}")
-            return 1
-        print(f"已上传到：{env.upload}")
+    if (env.upload or env.repo_root) and not a.no_upload:
+        if env.upload:
+            rc, out = run([env.rclone, "copy", env.docs_dir, env.upload, "--update"], timeout=900)
+            if rc != 0:
+                print(f"文档上传失败：{out.strip()[:200]}")
+                return 1
+            print(f"已上传文档到：{env.upload}")
+        if env.repo_root:
+            # 只复制这两份固定文档到仓库根目录；不要往这里拷贝整个 docs 目录或修改仓库结构。
+            pairs = [(idx, f"{env.repo_root}/使用说明.html"),
+                     (md, f"{env.repo_root}/备份台账.md")]
+            for src, dst in pairs:
+                rc, out = run([env.rclone, "copyto", src, dst, "--update"], timeout=600)
+                if rc != 0:
+                    print(f"仓库根目录文档上传失败（{dst}）：{out.strip()[:200]}")
+                    return 1
+            print(f"已复制使用说明与台账到仓库根目录：{env.repo_root}")
     return 0
 
 

@@ -296,10 +296,10 @@
           <dd data-en="4 条" data-zh="4 条"></dd>
           <dt data-en="Backends" data-zh="云盘后端"></dt>
           <dd data-en="9" data-zh="9"></dd>
-          <dt data-en="Ledger files" data-zh="台账产物"></dt>
-          <dd data-en="3 个" data-zh="3 个"></dd>
+          <dt data-en="Ledger files" data-zh="台账与说明"></dt>
+          <dd data-en="4 个" data-zh="4 个"></dd>
           <dt data-en="Version" data-zh="版本"></dt>
-          <dd data-en="1.1.1" data-zh="1.1.1"></dd>
+          <dd data-en="1.2.0" data-zh="1.2.0"></dd>
         </dl>
       </aside>
     </header>
@@ -326,7 +326,7 @@
           <div class="kpi">
             <div><strong>4</strong><span data-en="hard rules that silently break backups" data-zh="条会让备份静默失灵的硬约束"></span></div>
             <div><strong>9</strong><span data-en="drive backends in the matrix" data-zh="种云盘后端（含本地盘）"></span></div>
-            <div><strong>3</strong><span data-en="files in the ledger output" data-zh="个台账产物（html / md / json）"></span></div>
+            <div><strong>4</strong><span data-en="files in the guide + ledger output" data-zh="个说明与台账产物（使用说明 / 看板 html / 台账 md / json）"></span></div>
             <div><strong>0</strong><span data-en="third-party python deps" data-zh="第三方 Python 依赖"></span></div>
           </div>
           <div class="callout warn">
@@ -357,9 +357,10 @@
                         ▼
    restic forget --host/--tag … --group-by &#x27;&#x27; --prune
                         ▼
-   ledger.py ──▶ index.html / 备份台账.md / ledger.json
+   ledger.py ──▶ 使用说明.md / index.html / 备份台账.md / ledger.json
                         ▼
-                 rclone copy (optional)</code></pre>
+   rclone copy docs (LEDGER_UPLOAD, optional)
+   rclone copyto 2 docs to repo root (LEDGER_REPO_ROOT, optional)</code></pre>
           <p data-en="Die staging step does three things: several sources become one snapshot, databases get a consistent copy, and excludes live in one place. Each source gets its own stable directory name, and the staging tree is rebuilt every run so a source you removed from the config stops appearing in new snapshots." data-zh="暂存这一步解决三件事：多个源合并成一份快照、数据库先做一致性副本、排除项只维护一处。每个源在暂存区有自己稳定的一层目录，且每轮整棵重建 —— 从配置里移除的源不会继续出现在新快照里。"></p>
           <table class="two">
             <thead>
@@ -486,8 +487,12 @@ python3 scripts/ledger.py --no-upload   # 只生成本地文件</code></pre>
           <p data-en="NOTIFY_CMD is any shell command; the message arrives as its first argument. Use the bundled sender so you never hand-build JSON." data-zh="NOTIFY_CMD 是任意 shell 命令，消息作为第 1 个参数。用自带发送器就不用自己拼 JSON。"></p>
           <pre><code>NOTIFY_CMD=&#x27;bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook &quot;$1&quot;&#x27;</code></pre>
           <div class="callout">
+            <strong data-en="Put the guide and dashboard next to the backup" data-zh="让使用说明和看板跟着备份一起放上云盘"></strong>
+            <p data-en="LEDGER_UPLOAD copies the full docs directory (使用说明.md, index.html dashboard, 备份台账.md, ledger.json). LEDGER_REPO_ROOT additionally copies only 使用说明.html and 备份台账.md to the restic repository root so they sit next to the backup folder. Leave either empty to keep docs local; never copy other files into the repo root." data-zh="LEDGER_UPLOAD 把完整文档目录（使用说明.md、index.html 看板、备份台账.md、ledger.json）上传到云盘；LEDGER_REPO_ROOT 再把 使用说明.html 与 备份台账.md 两份便签复制到 restic 仓库根目录。两个都留空则只保留本机文档；不要往仓库根目录放其他文件。"></p>
+          </div>
+          <div class="callout">
             <strong data-en="The ledger has file names in it" data-zh="台账里有文件名"></strong>
-            <p data-en="index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field." data-zh="index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"></p>
+            <p data-en="使用说明.md, index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD or LEDGER_REPO_ROOT) puts that on the drive too — leave them empty if you do not want to share that. The package never uploads anything by itself unless you set those fields." data-zh="使用说明.md、index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD 或 LEDGER_REPO_ROOT）等于把这些也放上云盘 ——不想外传就都留空。不设这两个字段，包自己不会上传任何东西。"></p>
           </div>
           <div class="callout">
             <strong data-en="No systemd? cron runs the same script" data-zh="没有 systemd？cron 跑同一个脚本"></strong>
@@ -576,7 +581,7 @@ bash scripts/restore-verify.sh           # 全量（建议每月）</code></pre>
           <p data-en="No credentials, no author paths, no account ids in this package. The password file and rclone.conf stay local at mode 600; the repo password is the one secret that, if lost, makes the backup unreadable forever. If you back up the whole home directory, exclude the credential directories — otherwise the backup becomes a copy of your keys." data-zh="包里没有凭据、没有作者的真实路径、没有账号 id。密码文件与 rclone.conf 只留在本机并设 600；仓库密码是唯一「丢了就永久打不开」的东西。如果备份整个家目录，记得排除放凭据的目录 —— 否则备份本身就成了钥匙副本。"></p>
         </section>
 
-        <p class="footer" data-en="restic-offsite-backup · v1.1.1 · MIT" data-zh="restic-offsite-backup · v1.1.1 · MIT"></p>
+        <p class="footer" data-en="restic-offsite-backup · v1.2.0 · MIT" data-zh="restic-offsite-backup · v1.2.0 · MIT"></p>
       </main>
     </div>
   </div>

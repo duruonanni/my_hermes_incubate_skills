@@ -35,9 +35,9 @@
     ],
     [
       "Ledger files",
-      "台账产物",
-      "3 个",
-      "3 个"
+      "台账与说明",
+      "4 个",
+      "4 个"
     ],
     [
       "Version",
@@ -81,9 +81,9 @@
               "种云盘后端（含本地盘）"
             ],
             [
-              "3",
-              "files in the ledger output",
-              "个台账产物（html / md / json）"
+              "4",
+              "files in the guide + ledger output",
+              "个说明与台账产物（使用说明 / 看板 html / 台账 md / json）"
             ],
             [
               "0",
@@ -223,7 +223,7 @@
         {
           "type": "code",
           "lang": "text",
-          "text": "sources ──rsync──▶ ~/.offsite-backup/current/<name>-<hash>\n                        │  sqlite3 .backup → current/db/\n                        ▼\n   restic backup --tag <job> --host <host>   (dedupe, changed blocks only)\n                        ▼\n   restic forget --host/--tag … --group-by '' --prune\n                        ▼\n   ledger.py ──▶ index.html / 备份台账.md / ledger.json\n                        ▼\n                 rclone copy (optional)"
+          "text": "sources ──rsync──▶ ~/.offsite-backup/current/<name>-<hash>\n                        │  sqlite3 .backup → current/db/\n                        ▼\n   restic backup --tag <job> --host <host>   (dedupe, changed blocks only)\n                        ▼\n   restic forget --host/--tag … --group-by '' --prune\n                        ▼\n   ledger.py ──▶ 使用说明.md / index.html / 备份台账.md / ledger.json\n                        ▼\n   rclone copy docs (LEDGER_UPLOAD, optional)\n   rclone copyto 2 docs to repo root (LEDGER_REPO_ROOT, optional)"
         },
         {
           "type": "p",
@@ -926,12 +926,24 @@
           "type": "callout",
           "kind": "",
           "title": {
+            "en": "Put the guide and dashboard next to the backup",
+            "zh": "让使用说明和看板跟着备份一起放上云盘"
+          },
+          "body": {
+            "en": "LEDGER_UPLOAD copies the full docs directory (使用说明.md, index.html dashboard, 备份台账.md, ledger.json). LEDGER_REPO_ROOT additionally copies only 使用说明.html and 备份台账.md to the restic repository root so they sit next to the backup folder. Leave either empty to keep docs local; never copy other files into the repo root.",
+            "zh": "LEDGER_UPLOAD 把完整文档目录（使用说明.md、index.html 看板、备份台账.md、ledger.json）上传到云盘；LEDGER_REPO_ROOT 再把 使用说明.html 与 备份台账.md 两份便签复制到 restic 仓库根目录。两个都留空则只保留本机文档；不要往仓库根目录放其他文件。"
+          }
+        },
+        {
+          "type": "callout",
+          "kind": "",
+          "title": {
             "en": "The ledger has file names in it",
             "zh": "台账里有文件名"
           },
           "body": {
-            "en": "index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD) puts that on the drive too — leave it empty if you do not want to share that. The package never uploads anything by itself unless you set that field.",
-            "zh": "index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD）等于把这些也放上云盘 ——不想外传就留空。不设这个字段，包自己不会上传任何东西。"
+            "en": "使用说明.md, index.html and 备份台账.md list file paths, the repo address and the password-file path. Uploading them (LEDGER_UPLOAD or LEDGER_REPO_ROOT) puts that on the drive too — leave them empty if you do not want to share that. The package never uploads anything by itself unless you set those fields.",
+            "zh": "使用说明.md、index.html 和 备份台账.md 里有文件路径、仓库地址、密码文件路径。上传（LEDGER_UPLOAD 或 LEDGER_REPO_ROOT）等于把这些也放上云盘 ——不想外传就都留空。不设这两个字段，包自己不会上传任何东西。"
           }
         },
         {

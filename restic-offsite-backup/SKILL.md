@@ -1,7 +1,7 @@
 ---
 name: restic-offsite-backup
 description: 每日异地增量备份到云盘（restic + rclone）：调度、保留、恢复验证、排障。
-version: 1.1.1
+version: 1.2.0
 author: duruo
 x-source: self-built
 license: MIT
@@ -74,9 +74,10 @@ diff /tmp/snap-a.txt /tmp/snap-b.txt | head -20   # 差异应只对应源里真�
                                                   ▼
                      restic forget --host/--tag 限定范围 + --group-by '' --prune
                                                   ▼
-             ledger.py（对比上一份自己记的快照）→ index.html / 备份台账.md / ledger.json
+             ledger.py（对比上一份自己记的快照）→ 使用说明.md / index.html / 备份台账.md / ledger.json
                                                   ▼
-                                  rclone copy 台账到云盘（可选）
+                          rclone copy 文档到云盘目录（LEDGER_UPLOAD，可选）
+                          rclone copyto 使用说明.html / 备份台账.md 到仓库根目录（LEDGER_REPO_ROOT，可选）
 ```
 
 为什么要有暂存：多源合并成一份快照、数据库先做一致性副本、排除项集中一处；
@@ -257,6 +258,20 @@ The repository is damaged and must be repaired.
 - 别用 `url-test` 挑云盘节点：延迟低 ≠ 吞吐高；
 - 判据指向目标服务自己的端点，不要用通用测速地址。
 
+### 3.9 使用说明与看板可以放在网盘里
+
+除了本机 `$BACKUP_WORK/docs/` 的产物，可以顺手让云盘里也能直接点开看：
+
+| 配置 | 作用 |
+|---|---|
+| `LEDGER_UPLOAD` | 整个文档目录上传到独立目录（如 `myremote:backup-docs`）：`使用说明.md`、`index.html`（看板）、`备份台账.md`、`ledger.json` |
+| `LEDGER_REPO_ROOT` | 只把两份便签文档复制到 restic 仓库根目录：`使用说明.html`（就是看板 index.html）与 `备份台账.md` |
+
+`LEDGER_REPO_ROOT` 只写这两份固定文件名，其余走 rclone `copyto`，不会复制整个 docs 目录。
+restic 只认仓库根目录的 `config / data / index / keys / locks / snapshots`，多出来的这两份普通文档
+不影响 `snapshots` / `check`。**不要往仓库根目录放其他文件，也不要手动改这四个仓库对象**。
+不想把文件路径、仓库地址等台账内容放到云盘时，这两个配置都留空，产物只留在本机。
+
 ## 4 数据完整性：包做了哪些、边界在哪
 
 - **数据库**：`BACKUP_SQLITE` 里列的库会用 `sqlite3 .backup` 生成副本放进 `current/db/`，
@@ -325,6 +340,7 @@ systemctl --user enable --now offsite-backup.timer
 #   30 3 * * * /usr/bin/env bash <skill目录>/scripts/backup.sh --config <配置文件> >/dev/null 2>&1
 
 # 7 台账（备份脚本末尾会自动跑；也可以手动）
+#    产物：使用说明.md / index.html（看板）/ 备份台账.md / ledger.json
 python3 scripts/ledger.py --init          # 首次：把当前快照登记为基线
 python3 scripts/ledger.py --rebuild       # 只重画，不查仓库
 python3 scripts/ledger.py --no-upload     # 只生成本地文件
@@ -355,9 +371,9 @@ bash scripts/restore-verify.sh           # 全量：真把最新快照拉回来�
 NOTIFY_CMD='bash ~/restic-offsite-backup/scripts/notify-webhook.sh https://example.com/hook "$1"'
 ```
 
-**台账内容注意**：`index.html` / `备份台账.md` 里有文件名、仓库地址、密码文件路径。
-上传到云盘（`LEDGER_UPLOAD`）等于把这些也放上去 —— 换成共享链接前先想清楚给谁看；
-不想外传就留空，产物只落在 `~/.offsite-backup/docs/`。
+**台账内容注意**：`使用说明.md` / `index.html` / `备份台账.md` 里有文件名、仓库地址、密码文件路径。
+上传到云盘（`LEDGER_UPLOAD` / `LEDGER_REPO_ROOT`）等于把这些也放上去 —— 换成共享链接前先想清楚给谁看；
+不想外传就都留空，产物只落在 `~/.offsite-backup/docs/`。
 
 ## 6 验收：三条都要看
 
@@ -375,7 +391,7 @@ restic -r "rclone:myremote:backup" --password-file ~/.config/offsite-backup/rest
 `loginctl Linger=no` —— 这三条算硬缺口（退出码 1）。定时器还没启用只算提醒（第 6 步才启用它）。
 无桌面机器没开 linger 时，会话结束后用户级单元会被停 —— 这是「每天都跑」的前提，不是可选项。
 
-台账 `index.html` 里能看到「本次新增/改动/删除」和「按保留策略删掉了哪份」——
+台账 `index.html` 与 `使用说明.md` 里能看到「本次新增/改动/删除」和「按保留策略删掉了哪份」——
 这一页就是给人看的验收证据。
 
 ## 7 恢复

@@ -50,6 +50,7 @@ BACKUP_TAG="daily"      # 本任务的标签：保留策略只在这个标签里
 PROXY=""
 NOTIFY_CMD=""
 LEDGER_UPLOAD=""
+LEDGER_REPO_ROOT=""     # 可选：把 使用说明.html / 备份台账.md 复制到仓库根目录（remote:path）
 STAGE_MODE="copy"       # copy = 先 rsync 到固定路径再备份；direct = 直接备份唯一源目录
 HOST_TAG="$(hostname -s 2>/dev/null || echo local)"
 
@@ -141,7 +142,7 @@ if [ "$DRY_RUN" = "1" ]; then
     [ -n "$BACKUP_SQLITE" ] && log "[dry-run] 数据库一致性副本：$BACKUP_SQLITE"
     log "[dry-run] 暂存路径：$STAGE"
     log "[dry-run] 保留：keep-daily=$KEEP_DAILY keep-weekly=$KEEP_WEEKLY（tag=$BACKUP_TAG, host=$HOST_TAG, --group-by ''）"
-    log "[dry-run] 台账上传：${LEDGER_UPLOAD:-（未配置）}"
+    log "[dry-run] 台账上传：${LEDGER_UPLOAD:-（未配置）}；仓库根目录文档：${LEDGER_REPO_ROOT:-（未配置）}"
     log "[dry-run] 不写仓库、不上传。"
     exit 0
 fi
@@ -257,7 +258,7 @@ log "保留策略已执行（keep-daily=$KEEP_DAILY keep-weekly=$KEEP_WEEKLY, ta
 LEDGER="$SCRIPT_DIR/ledger.py"
 if [ -f "$LEDGER" ]; then
     ledger_args=(--config "$CONF")
-    [ -n "$LEDGER_UPLOAD" ] || ledger_args+=(--no-upload)
+    [ -n "${LEDGER_UPLOAD:-}${LEDGER_REPO_ROOT:-}" ] || ledger_args+=(--no-upload)
     if ! python3 "$LEDGER" "${ledger_args[@]}" > /dev/null 2>>"$LOG"; then
         log "警告：台账生成失败（备份本身已完成，详见 $LOG）"
     fi
